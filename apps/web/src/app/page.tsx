@@ -271,6 +271,24 @@ export default function LandingPage() {
         </section>
 
         <section id="faq" className="faq-section deferred-section" aria-labelledby="faq-title">
+          <script
+            type="application/ld+json"
+            dangerouslySetInnerHTML={{
+              __html: JSON.stringify({
+                "@context": "https://schema.org",
+                "@type": "FAQPage",
+                "@id": "https://gorengan-index.cekcok.my.id/#faq",
+                mainEntity: dict.landing.faq.items.map((item) => ({
+                  "@type": "Question",
+                  name: item.question,
+                  acceptedAnswer: {
+                    "@type": "Answer",
+                    text: item.answer,
+                  },
+                })),
+              }),
+            }}
+          />
           <div>
             <p className="eyebrow">{dict.landing.faq.eyebrow}</p>
             <h2 id="faq-title">{dict.landing.faq.title}</h2>

@@ -5,7 +5,6 @@ import "@fontsource/vt323/latin-400.css";
 import "./globals.css";
 import { Providers } from "./providers";
 import PwaRegister from "@/components/PwaRegister";
-import { dictEn, dictId } from "@/features/i18n";
 
 const BASE_URL = "https://gorengan-index.cekcok.my.id";
 
@@ -90,10 +89,6 @@ export async function generateMetadata(): Promise<Metadata> {
         ],
     alternates: {
       canonical: "/",
-      languages: {
-        "id-ID": BASE_URL,
-        "en-US": BASE_URL,
-      },
     },
     openGraph: {
       type: "website",
@@ -151,45 +146,6 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-const jsonLdWebsite = {
-  "@context": "https://schema.org",
-  "@type": "WebSite",
-  "@id": `${BASE_URL}/#website`,
-  name: "Gorengan Index",
-  alternateName: [
-    "GorenganIndex",
-    "GOR Index",
-    "Indeks Saham Gorengan",
-    "Screener Saham Gorengan IDX",
-  ],
-  url: BASE_URL,
-  description:
-    "Platform screener & terminal pasar finansial real-time untuk memantau saham gorengan IDX, crypto, forex, dan US stocks.",
-  inLanguage: ["id-ID", "en-US"],
-  potentialAction: {
-    "@type": "SearchAction",
-    target: {
-      "@type": "EntryPoint",
-      urlTemplate: `${BASE_URL}/terminal?search={search_term_string}`,
-    },
-    "query-input": "required name=search_term_string",
-  },
-};
-
-const jsonLdOrganization = {
-  "@context": "https://schema.org",
-  "@type": "Organization",
-  "@id": `${BASE_URL}/#organization`,
-  name: "Gorengan Index",
-  url: BASE_URL,
-  logo: {
-    "@type": "ImageObject",
-    url: `${BASE_URL}/icon-512.png`,
-    width: 512,
-    height: 512,
-  },
-};
-
 export default async function RootLayout({
   children,
 }: Readonly<{
@@ -198,58 +154,77 @@ export default async function RootLayout({
   const cookieStore = await cookies();
   const localeCookie = cookieStore.get("NEXT_LOCALE")?.value;
   const locale = localeCookie === "id" ? "id" : "en";
-  const dict = locale === "id" ? dictId : dictEn;
-  const dynamicJsonLdSoftwareApp = {
-    "@context": "https://schema.org",
-    "@type": "WebApplication",
-    "@id": `${BASE_URL}/#webapp`,
-    name: "Gorengan Index Terminal",
-    url: `${BASE_URL}/terminal`,
-    applicationCategory: "FinanceApplication",
-    operatingSystem: "All (Web, iOS, Android, macOS, Windows, Linux)",
-    browserRequirements: "Requires JavaScript. Requires HTML5.",
-    offers: {
-      "@type": "Offer",
-      price: "0",
-      priceCurrency: "USD",
-      availability: "https://schema.org/InStock",
-    },
-    description:
-      locale === "id"
-        ? "Terminal keuangan real-time untuk memantau pergerakan harga saham IDX, crypto, dan forex secara live dengan chart TradingView."
-        : "Real-time financial market terminal tracking volatile IDX stocks, crypto, and forex with live TradingView candlestick charts.",
-    featureList:
-      locale === "id"
-        ? [
-            "Streaming pasar real-time via WebSocket",
-            "Interactive TradingView candlestick charts",
-            "Screener saham volatil & saham gorengan IDX",
-            "Pantauan harga Crypto & Forex live",
-            "Watchlist multi-aset tersinkronisasi",
-            "PWA Installable di Android & iOS",
-          ]
-        : [
-            "Real-time WebSocket market streaming",
-            "Interactive TradingView candlestick charts",
-            "Volatile IDX stock & equity screener",
-            "Live Crypto & Forex quotes",
-            "Synchronized multi-asset watchlist",
-            "Installable PWA for Android & iOS",
-          ],
-  };
+  const isId = locale === "id";
 
-  const dynamicJsonLdFaq = {
+  const jsonLdGraph = {
     "@context": "https://schema.org",
-    "@type": "FAQPage",
-    "@id": `${BASE_URL}/#faq`,
-    mainEntity: dict.landing.faq.items.map((item) => ({
-      "@type": "Question",
-      name: item.question,
-      acceptedAnswer: {
-        "@type": "Answer",
-        text: item.answer,
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": `${BASE_URL}/#organization`,
+        name: "Gorengan Index",
+        url: BASE_URL,
+        logo: {
+          "@type": "ImageObject",
+          url: `${BASE_URL}/icon-512.png`,
+          width: 512,
+          height: 512,
+        },
       },
-    })),
+      {
+        "@type": "WebSite",
+        "@id": `${BASE_URL}/#website`,
+        name: "Gorengan Index",
+        alternateName: [
+          "GorenganIndex",
+          "GOR Index",
+          "Indeks Saham Gorengan",
+          "Screener Saham Gorengan IDX",
+        ],
+        url: BASE_URL,
+        publisher: { "@id": `${BASE_URL}/#organization` },
+        description: isId
+          ? "Platform screener & terminal pasar finansial real-time untuk memantau saham gorengan IDX, crypto, forex, dan US stocks."
+          : "Real-time financial market screener & trading terminal for volatile IDX stocks, crypto, forex, and US stocks.",
+        inLanguage: isId ? "id-ID" : "en-US",
+      },
+      {
+        "@type": "WebApplication",
+        "@id": `${BASE_URL}/#webapp`,
+        name: "Gorengan Index Terminal",
+        url: `${BASE_URL}/terminal`,
+        applicationCategory: "FinanceApplication",
+        operatingSystem: "All (Web, iOS, Android, macOS, Windows, Linux)",
+        browserRequirements: "Requires JavaScript. Requires HTML5.",
+        publisher: { "@id": `${BASE_URL}/#organization` },
+        offers: {
+          "@type": "Offer",
+          price: "0",
+          priceCurrency: "USD",
+          availability: "https://schema.org/InStock",
+        },
+        description: isId
+          ? "Terminal keuangan real-time untuk memantau pergerakan harga saham IDX, crypto, dan forex secara live dengan chart TradingView."
+          : "Real-time financial market terminal tracking volatile IDX stocks, crypto, and forex with live TradingView candlestick charts.",
+        featureList: isId
+          ? [
+              "Streaming pasar real-time via WebSocket",
+              "Interactive TradingView candlestick charts",
+              "Screener saham volatil & saham gorengan IDX",
+              "Pantauan harga Crypto & Forex live",
+              "Watchlist multi-aset tersinkronisasi",
+              "PWA Installable di Android & iOS",
+            ]
+          : [
+              "Real-time WebSocket market streaming",
+              "Interactive TradingView candlestick charts",
+              "Volatile IDX stock & equity screener",
+              "Live Crypto & Forex quotes",
+              "Synchronized multi-asset watchlist",
+              "Installable PWA for Android & iOS",
+            ],
+      },
+    ],
   };
 
   return (
@@ -257,23 +232,7 @@ export default async function RootLayout({
       <head>
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLdWebsite) }}
-        />
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify(dynamicJsonLdSoftwareApp),
-          }}
-        />
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify(jsonLdOrganization),
-          }}
-        />
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(dynamicJsonLdFaq) }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLdGraph) }}
         />
       </head>
       <body className="bg-[#2a2839] text-slate-200 antialiased min-h-screen">
