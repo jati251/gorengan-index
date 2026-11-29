@@ -139,7 +139,6 @@ export function useTerminalWebSocket(
     return () => {
       clearInterval(interval);
       document.removeEventListener("visibilitychange", onVisibility);
-      flushPending();
     };
   }, [isThrottled, throttleMs, flushPending]);
 
@@ -314,9 +313,9 @@ export function useTerminalWebSocket(
 
   const symbolsKey = subscribedSymbols.join(",");
   useEffect(() => {
-    symbolsRef.current = subscribedSymbols;
+    symbolsRef.current = symbolsKey ? symbolsKey.split(",") : [];
     syncSubscriptions();
-  }, [symbolsKey, subscribedSymbols, selectedSymbol, selectedTimeframe, syncSubscriptions]);
+  }, [symbolsKey, selectedSymbol, selectedTimeframe, syncSubscriptions]);
 
   return { sendMessage };
 }

@@ -12,6 +12,9 @@ import type { MarketState } from "../../market/market-state.js";
 import type { CandleEngine } from "../../market/candle-engine.js";
 import { logger } from "../../utils/logger.js";
 
+const MAX_WS_CLIENTS = 1000;
+const MAX_WS_PAYLOAD_BYTES = 16 * 1024;
+
 export class MarketWebSocketGateway {
   private wss: WebSocketServer;
   private clientSubs = new Map<WebSocket, Set<string>>();
@@ -25,6 +28,7 @@ export class MarketWebSocketGateway {
 
     this.wss = new WebSocketServer({
       noServer: true,
+      maxPayload: MAX_WS_PAYLOAD_BYTES,
     });
 
     server.on("upgrade", (request, socket, head) => {
@@ -35,9 +39,16 @@ export class MarketWebSocketGateway {
         pathname === "/stream" ||
         pathname.startsWith("/ws")
       ) {
+        if (this.wss.clients.size >= MAX_WS_CLIENTS) {
+          socket.write("HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\n\r\n");
+          socket.destroy();
+          return;
+        }
         this.wss.handleUpgrade(request, socket, head, (ws) => {
           this.wss.emit("connection", ws, request);
         });
+      } else {
+        socket.destroy();
       }
     });
 
@@ -152,7 +163,18 @@ export class MarketWebSocketGateway {
         const subs = this.clientSubs.get(ws);
         if (!subs) return;
 
+        const MAX_CHANNELS_PER_CLIENT = 100;
+        const CHANNEL_RE = /^[a-zA-Z0-9:._-]{2,64}$/;
+
         for (const channel of msg.channels) {
+          if (typeof channel !== "string" || !CHANNEL_RE.test(channel)) continue;
+          if (!subs.has(channel) && subs.size >= MAX_CHANNELS_PER_CLIENT) {
+            this.sendJson(ws, {
+              type: "error",
+              message: "Subscription limit exceeded",
+            });
+            break;
+          }
           subs.add(channel);
           let topicSet = this.topicSubs.get(channel);
           if (!topicSet) {

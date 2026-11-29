@@ -7,8 +7,8 @@ services:
     restart: unless-stopped
     command: ["-js", "-m", "8222"]
     ports:
-      - "4222:4222" # NATS client port
-      - "8222:8222" # NATS monitoring dashboard
+      - "127.0.0.1:4222:4222" # NATS client port
+      - "127.0.0.1:8222:8222" # NATS monitoring dashboard
     volumes:
       - nats-data:/data
     networks:
@@ -19,9 +19,9 @@ services:
     container_name: market-questdb
     restart: unless-stopped
     ports:
-      - "9000:9000" # QuestDB Web Console & REST API
-      - "9009:9009" # Influx Line Protocol (ILP) TCP
-      - "8812:8812" # PostgreSQL Wire Protocol
+      - "127.0.0.1:9000:9000" # QuestDB Web Console & REST API
+      - "127.0.0.1:9009:9009" # Influx Line Protocol (ILP) TCP
+      - "127.0.0.1:8812:8812" # PostgreSQL Wire Protocol
     environment:
       - QDB_CACHED_DOUBLE_FORMAT=false
     volumes:
@@ -34,7 +34,7 @@ services:
     container_name: market-valkey
     restart: unless-stopped
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     volumes:
       - valkey-data:/data
     networks:
@@ -45,7 +45,7 @@ services:
     container_name: market-prometheus
     restart: unless-stopped
     ports:
-      - "9090:9090"
+      - "127.0.0.1:9090:9090"
     volumes:
       - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - prometheus-data:/prometheus
@@ -57,9 +57,9 @@ services:
     container_name: market-grafana
     restart: unless-stopped
     ports:
-      - "3001:3000"
+      - "127.0.0.1:3001:3000"
     environment:
-      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_SECURITY_ADMIN_PASSWORD=${GF_SECURITY_ADMIN_PASSWORD:?Set GF_SECURITY_ADMIN_PASSWORD before starting Grafana}
     volumes:
       - grafana-data:/var/lib/grafana
     networks:

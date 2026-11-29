@@ -145,11 +145,37 @@ export function createHttpServer(
     }, 50);
   };
 
+  const allowedOrigins = new Set(
+    [
+      "https://gorengan-index.cekcok.my.id",
+      ...(process.env.NODE_ENV !== "production"
+        ? ["http://localhost:3000", "http://127.0.0.1:3000"]
+        : []),
+      ...(process.env.ALLOWED_ORIGINS || "")
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean),
+    ]
+  );
+
+  const safeDecode = (raw: string): string | null => {
+    try {
+      return decodeURIComponent(raw);
+    } catch {
+      return null;
+    }
+  };
+
   const server = http.createServer(async (req: IncomingMessage, res: ServerResponse) => {
-    // CORS headers
-    res.setHeader("Access-Control-Allow-Origin", "*");
+    // Restricted CORS headers
+    const origin = req.headers.origin;
+    if (origin && allowedOrigins.has(origin)) {
+      res.setHeader("Access-Control-Allow-Origin", origin);
+      res.setHeader("Vary", "Origin");
+    }
     res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
     res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+    res.setHeader("X-Content-Type-Options", "nosniff");
 
     if (req.method === "OPTIONS") {
       res.writeHead(204);
@@ -213,7 +239,11 @@ export function createHttpServer(
       // 4. GET /api/markets/:symbol or /v1/markets/:symbol
       if (pathname.startsWith("/markets/")) {
         const rawSymbol = pathname.slice("/markets/".length);
-        const symbol = decodeURIComponent(rawSymbol);
+        const symbol = safeDecode(rawSymbol);
+        if (!symbol || !/^[A-Z0-9:.-]{2,30}$/.test(symbol)) {
+          sendJson(res, 400, { error: "Invalid symbol" });
+          return;
+        }
         const ticker = marketState.getTicker(symbol);
         const candle1m = candleEngine.getCurrentCandle(symbol, "1m");
 
@@ -229,7 +259,11 @@ export function createHttpServer(
       // 5. GET /api/candles/:symbol or /v1/candles/:symbol
       if (pathname.startsWith("/candles/")) {
         const rawSymbol = pathname.slice("/candles/".length);
-        const symbol = decodeURIComponent(rawSymbol);
+        const symbol = safeDecode(rawSymbol);
+        if (!symbol) {
+          sendJson(res, 400, { error: "Malformed symbol" });
+          return;
+        }
 
         const timeframe = (urlObj.searchParams.get("timeframe") as Timeframe) || "1m";
         const fromStr = urlObj.searchParams.get("from");

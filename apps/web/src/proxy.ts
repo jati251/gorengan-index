@@ -1,27 +1,74 @@
 import { auth } from "@/lib/auth";
 import { NextResponse } from "next/server";
 
-export default auth((req) => {
-  const isDevAuthBypass =
-    process.env.NODE_ENV === "development" ||
-    process.env.AUTH_BYPASS === "true" ||
-    process.env.NEXT_PUBLIC_AUTH_BYPASS === "true";
+const API_RATE_LIMIT_WINDOW_MS = 60_000;
+const API_RATE_LIMIT_MAX = 120;
+const apiRateLimits = new Map<string, { count: number; resetAt: number }>();
 
-  const hasValidSession =
-    !!req.auth &&
-    (req.auth as { error?: string }).error !== "RefreshAccessTokenError";
+function checkApiRateLimit(clientKey: string): boolean {
+  const now = Date.now();
+  if (apiRateLimits.size > 5_000) {
+    for (const [key, entry] of apiRateLimits.entries()) {
+      if (entry.resetAt <= now) apiRateLimits.delete(key);
+    }
+  }
+  const existing = apiRateLimits.get(clientKey);
+  if (!existing || existing.resetAt <= now) {
+    apiRateLimits.set(clientKey, {
+      count: 1,
+      resetAt: now + API_RATE_LIMIT_WINDOW_MS,
+    });
+    return true;
+  }
+  if (existing.count >= API_RATE_LIMIT_MAX) {
+    return false;
+  }
+  existing.count += 1;
+  return true;
+}
+
+export default auth((req) => {
+  // Dev-only auth bypass: MUST require NODE_ENV === "development" AND explicit AUTH_BYPASS=true
+  const isDevAuthBypass =
+    process.env.NODE_ENV === "development" &&
+    process.env.AUTH_BYPASS === "true";
+
+  const hasValidSession = Boolean(req.auth?.user);
   const isLoggedIn = hasValidSession || isDevAuthBypass;
   const { pathname } = req.nextUrl;
 
   const isAuthPage = pathname.startsWith("/login");
-  const isApiAuth = pathname.startsWith("/api/auth");
+  const isPublicApi =
+    pathname.startsWith("/api/auth") || pathname === "/api/health";
 
-  // Allow API auth endpoints to run freely
-  if (isApiAuth) {
+  // Allow NextAuth and health endpoints to run freely
+  if (isPublicApi) {
     return NextResponse.next();
   }
 
-  // Allow search engines and social crawler bots to index public routes without redirect
+  // Protect BFF API routes from unauthenticated proxy abuse + rate limit
+  if (pathname.startsWith("/api/")) {
+    if (!isLoggedIn) {
+      return NextResponse.json(
+        { error: "Authentication required" },
+        { status: 401 }
+      );
+    }
+    const clientIp =
+      req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+      req.headers.get("x-real-ip") ||
+      "unknown";
+    if (!checkApiRateLimit(clientIp)) {
+      return NextResponse.json(
+        { error: "Too many requests" },
+        { status: 429, headers: { "Retry-After": "60" } }
+      );
+    }
+    return NextResponse.next();
+  }
+
+  // Crawler bots may index public landing/login routes without redirect,
+  // but NEVER bypass authentication on protected routes.
   const userAgent = req.headers.get("user-agent")?.toLowerCase() || "";
   const isCrawlerBot = [
     "googlebot",
@@ -47,11 +94,7 @@ export default auth((req) => {
     return NextResponse.next();
   }
 
-  if (isCrawlerBot) {
-    return NextResponse.next();
-  }
-
-  // Protected routes (e.g. /terminal and sub-routes) require authentication for regular users
+  // Protected routes (e.g. /terminal and sub-routes) require authentication
   const isProtectedRoute = pathname.startsWith("/terminal");
   if (isProtectedRoute && !isLoggedIn) {
     const callbackUrl = encodeURIComponent(pathname);

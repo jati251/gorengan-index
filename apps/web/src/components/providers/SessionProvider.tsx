@@ -1,16 +1,15 @@
 "use client";
 
-import React, { useEffect, useMemo } from "react";
+import React, { useMemo } from "react";
 import {
   SessionProvider as NextAuthSessionProvider,
   useSession,
-  signIn,
   SessionContext,
 } from "next-auth/react";
 import type { Session } from "next-auth";
 
 const isDevAuthBypass =
-  process.env.NODE_ENV === "development" ||
+  process.env.NODE_ENV === "development" &&
   process.env.NEXT_PUBLIC_AUTH_BYPASS === "true";
 
 const DEV_MOCK_SESSION: Session = {
@@ -22,19 +21,6 @@ const DEV_MOCK_SESSION: Session = {
   },
   expires: "2099-12-31T23:59:59.999Z",
 };
-
-function SessionErrorHandler({ children }: { children: React.ReactNode }) {
-  const { data: session } = useSession();
-
-  useEffect(() => {
-    // If Google refresh token failed or expired, prompt sign-in again (only if not bypassed)
-    if (!isDevAuthBypass && session?.error === "RefreshAccessTokenError") {
-      signIn("google");
-    }
-  }, [session]);
-
-  return <>{children}</>;
-}
 
 function DevSessionBypassWrapper({ children }: { children: React.ReactNode }) {
   const realSession = useSession();
@@ -65,9 +51,7 @@ function DevSessionBypassWrapper({ children }: { children: React.ReactNode }) {
 export function SessionProvider({ children }: { children: React.ReactNode }) {
   return (
     <NextAuthSessionProvider>
-      <DevSessionBypassWrapper>
-        <SessionErrorHandler>{children}</SessionErrorHandler>
-      </DevSessionBypassWrapper>
+      <DevSessionBypassWrapper>{children}</DevSessionBypassWrapper>
     </NextAuthSessionProvider>
   );
 }

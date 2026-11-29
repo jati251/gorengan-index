@@ -388,9 +388,11 @@ export function TradingViewChart({ symbol, className, terminalTheme = false }: T
     });
     resizeObserver.observe(containerRef.current);
 
+    let isDisposed = false;
+
     // Handle infinite scrolling / lazy load older candles when panning left
     chart.timeScale().subscribeVisibleLogicalRangeChange(async (logicalRange) => {
-      if (!logicalRange) return;
+      if (!logicalRange || isDisposed) return;
       if (
         logicalRange.from < 15 &&
         !isLoadingOlderRef.current &&
@@ -399,6 +401,9 @@ export function TradingViewChart({ symbol, className, terminalTheme = false }: T
       ) {
         isLoadingOlderRef.current = true;
         setIsLoadingOlder(true);
+
+        const reqSymbol = symbolRef.current;
+        const reqTimeframe = timeframeRef.current;
 
         try {
           const currentAll = allCandlesRef.current;
@@ -410,11 +415,21 @@ export function TradingViewChart({ symbol, className, terminalTheme = false }: T
 
           const targetTo = oldestCandle.openTime - 1;
           const olderResponse = await fetchOlderCandles(
-            symbolRef.current,
-            timeframeRef.current,
+            reqSymbol,
+            reqTimeframe,
             targetTo,
             500
           );
+
+          // Discard stale response if chart unmounted or symbol/timeframe switched mid-flight
+          if (
+            isDisposed ||
+            !chartRef.current ||
+            symbolRef.current !== reqSymbol ||
+            timeframeRef.current !== reqTimeframe
+          ) {
+            return;
+          }
 
           const olderCandles = olderResponse?.candles ?? [];
           const strictlyOlder = olderCandles.filter((c) => c.openTime < oldestCandle.openTime);
@@ -437,15 +452,20 @@ export function TradingViewChart({ symbol, className, terminalTheme = false }: T
             renderCandlesToSeries(unique, false);
           }
         } catch (err) {
-          console.warn("Failed to load older historical candles:", err);
+          if (!isDisposed) {
+            console.warn("Failed to load older historical candles:", err);
+          }
         } finally {
           isLoadingOlderRef.current = false;
-          setIsLoadingOlder(false);
+          if (!isDisposed) {
+            setIsLoadingOlder(false);
+          }
         }
       }
     });
 
     return () => {
+      isDisposed = true;
       resizeObserver.disconnect();
       chart.remove();
       chartRef.current = null;

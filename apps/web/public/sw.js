@@ -1,6 +1,6 @@
-// Gorengan Index Minimal Service Worker for PWA installation & offline shell
-const CACHE_NAME = "gorengan-cache-v1";
-const PRECACHE_ASSETS = ["/", "/manifest.json"];
+// Gorengan Index Minimal Service Worker for PWA installation
+const CACHE_NAME = "gorengan-cache-v2";
+const PRECACHE_ASSETS = ["/manifest.json"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -23,12 +23,9 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("fetch", (event) => {
+  // Never intercept or cache authenticated HTML navigations or API calls
   if (event.request.mode === "navigate") {
-    event.respondWith(
-      fetch(event.request).catch(() => {
-        return caches.match(event.request) || caches.match("/");
-      })
-    );
+    return;
   }
 });
 

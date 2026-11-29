@@ -9,7 +9,8 @@ services:
     environment:
       - PORT=9000
       - HOST=0.0.0.0
-      - QUESTDB_HTTP_URL=${QUESTDB_HTTP_URL:-http://127.0.0.1:9000}
+      - QUESTDB_HTTP_URL=${QUESTDB_HTTP_URL:-http://questdb:9000}
+      - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-http://localhost:3000}
       - LOG_LEVEL=info
 
   web:

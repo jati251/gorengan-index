@@ -6,7 +6,7 @@ use std::time::Duration;
 use anyhow::{Context, Result};
 use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
 use axum::extract::{Path, Query, State};
-use axum::http::StatusCode;
+use axum::http::{header, HeaderValue, Method, StatusCode};
 use axum::response::{IntoResponse, Json};
 use axum::routing::get;
 use axum::Router;
@@ -17,7 +17,7 @@ use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use tokio::sync::{broadcast, RwLock};
 use tokio::time::sleep;
-use tower_http::cors::CorsLayer;
+use tower_http::cors::{AllowOrigin, CorsLayer};
 use tracing::{debug, info, warn, Level};
 use tracing_subscriber::FmtSubscriber;
 
@@ -32,6 +32,42 @@ use market_protocol::{
 };
 
 static ACTIVE_WS_CLIENTS: AtomicU64 = AtomicU64::new(0);
+const MAX_WS_CLIENTS: u64 = 2000;
+const MAX_WS_CHANNELS_PER_CLIENT: usize = 100;
+const MAX_WS_MESSAGE_BYTES: usize = 16 * 1024;
+const MAX_WS_CONSECUTIVE_LAGS: u32 = 5;
+
+fn is_valid_instrument(s: &str) -> bool {
+    (2..=30).contains(&s.len())
+        && s.bytes()
+            .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || matches!(b, b':' | b'.' | b'-'))
+}
+
+fn is_valid_ws_channel(ch: &str) -> bool {
+    (1..=64).contains(&ch.len())
+        && ch
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b':' | b'.' | b'-' | b'_' | b'*'))
+}
+
+fn build_cors_layer() -> CorsLayer {
+    let mut origins: Vec<HeaderValue> = vec![
+        HeaderValue::from_static("https://gorengan-index.cekcok.my.id"),
+        HeaderValue::from_static("http://localhost:3000"),
+        HeaderValue::from_static("http://127.0.0.1:3000"),
+    ];
+    if let Ok(extra) = std::env::var("ALLOWED_ORIGINS") {
+        for raw in extra.split(',').map(str::trim).filter(|s| !s.is_empty()) {
+            if let Ok(val) = HeaderValue::from_str(raw) {
+                origins.push(val);
+            }
+        }
+    }
+    CorsLayer::new()
+        .allow_origin(AllowOrigin::list(origins))
+        .allow_methods([Method::GET, Method::OPTIONS])
+        .allow_headers([header::CONTENT_TYPE, header::AUTHORIZATION])
+}
 
 #[derive(Clone)]
 struct YahooCrumbState {
@@ -166,7 +202,7 @@ async fn main() -> Result<()> {
         .route("/v1/ws", get(handle_ws_upgrade))
         .route("/ws", get(handle_ws_upgrade))
         .route("/stream", get(handle_ws_upgrade))
-        .layer(CorsLayer::permissive())
+        .layer(build_cors_layer())
         .with_state(state);
 
     let addr = SocketAddr::from(([0, 0, 0, 0], cfg.gateway_port));
@@ -459,10 +495,16 @@ async fn process_fx_quote_item(
         let spread_f64 = pip_size * 0.8;
         let bid_f64 = item.bid.unwrap_or(price_f64 - spread_f64 / 2.0);
         let ask_f64 = item.ask.unwrap_or(price_f64 + spread_f64 / 2.0);
-        let spread_bps_f64 = (spread_f64 / price_f64) * 10_000.0;
+        let spread_bps_f64 = if price_f64 > 0.0 {
+            (spread_f64 / price_f64) * 10_000.0
+        } else {
+            0.0
+        };
 
         let change_24h = item.regular_market_change.or_else(|| prev_close.map(|pc| price_f64 - pc));
-        let change_pct = item.regular_market_change_percent.or_else(|| prev_close.map(|pc| ((price_f64 - pc) / pc) * 100.0));
+        let change_pct = item
+            .regular_market_change_percent
+            .or_else(|| prev_close.filter(|&pc| pc > 0.0).map(|pc| ((price_f64 - pc) / pc) * 100.0));
 
         let price_dec = Decimal::from_f64_retain(price_f64).unwrap_or(Decimal::ZERO);
         let bid_dec = Decimal::from_f64_retain(bid_f64).unwrap_or(Decimal::ZERO);
@@ -599,7 +641,9 @@ async fn process_equity_quote_item(
 
     if let Some(price_f64) = regular_price {
         let change_24h = item.regular_market_change.or_else(|| prev_close.map(|pc| price_f64 - pc));
-        let change_pct = item.regular_market_change_percent.or_else(|| prev_close.map(|pc| ((price_f64 - pc) / pc) * 100.0));
+        let change_pct = item
+            .regular_market_change_percent
+            .or_else(|| prev_close.filter(|&pc| pc > 0.0).map(|pc| ((price_f64 - pc) / pc) * 100.0));
 
         let price_dec = Decimal::from_f64_retain(price_f64).unwrap_or(Decimal::ZERO);
         let market_name = if is_us { "US" } else { "ID" };
@@ -824,14 +868,12 @@ async fn run_fx_poller(state: AppState) {
             info!("Forex market opened after weekend");
         }
 
-        let crumb_opt = get_yahoo_crumb(&state).await;
-        if crumb_opt.is_none() {
+        let Some(crumb) = get_yahoo_crumb(&state).await else {
             // Rate limited or crumb unavailable; wait 60s and retry gracefully
             is_initial_run = false;
             sleep(Duration::from_secs(60)).await;
             continue;
-        }
-        let crumb = crumb_opt.unwrap();
+        };
 
         // Process in batch chunks of up to 45 symbols
         let chunk_size = 45;
@@ -1036,14 +1078,12 @@ async fn run_equity_supervisor_and_poller(state: AppState) {
             continue;
         }
 
-        let crumb_opt = get_yahoo_crumb(&state).await;
-        if crumb_opt.is_none() {
+        let Some(crumb) = get_yahoo_crumb(&state).await else {
             // Rate limited or crumb unavailable; wait 60s and retry gracefully
             is_initial_run = false;
             sleep(Duration::from_secs(60)).await;
             continue;
-        }
-        let crumb = crumb_opt.unwrap();
+        };
 
         // Batch poll active equities in chunks of up to 45 symbols
         let chunk_size = 45;
@@ -1861,6 +1901,13 @@ async fn handle_candles(
     Query(params): Query<CandlesQuery>,
 ) -> impl IntoResponse {
     let instrument = params.instrument.unwrap_or_else(|| "BTC-USDT".to_string());
+    if !is_valid_instrument(&instrument) {
+        return (
+            StatusCode::BAD_REQUEST,
+            Json(serde_json::json!({ "error": "Invalid instrument parameter" })),
+        )
+            .into_response();
+    }
     let mut interval_str = params
         .interval
         .or(params.timeframe)
@@ -1911,7 +1958,8 @@ async fn handle_candles(
                         timeframe: interval_str,
                         candles: result,
                     }),
-                );
+                )
+                    .into_response();
             }
         }
     }
@@ -2192,6 +2240,7 @@ async fn handle_candles(
             candles: dtos,
         }),
     )
+        .into_response()
 }
 
 // News & Sentiment Structs & Handlers
@@ -2387,18 +2436,18 @@ async fn handle_news(State(state): State<AppState>) -> Json<Vec<NewsArticle>> {
     Json(articles)
 }
 
-async fn handle_sentiment(State(state): State<AppState>) -> Json<SentimentData> {
+async fn handle_sentiment(State(state): State<AppState>) -> impl IntoResponse {
     // Check in-memory cache (TTL 10 minutes)
     {
         let lock = state.cached_sentiment.read().await;
         if let (Some(instant), ref data) = *lock {
             if instant.elapsed() < Duration::from_secs(600) {
-                return Json(data.clone());
+                return (StatusCode::OK, Json(data.clone())).into_response();
             }
         }
     }
 
-    let mut sentiment = SentimentData::default();
+    let mut fetched_sentiment: Option<SentimentData> = None;
 
     if let Ok(res) = state
         .http_client
@@ -2408,41 +2457,53 @@ async fn handle_sentiment(State(state): State<AppState>) -> Json<SentimentData> 
     {
         if res.status().is_success() {
             if let Ok(val) = res.json::<serde_json::Value>().await {
-                if let Some(arr) = val.get("data").and_then(|d| d.as_array()) {
-                    if let Some(first) = arr.first() {
-                        let value: u8 = first
+                if let Some(first) = val
+                    .get("data")
+                    .and_then(|d| d.as_array())
+                    .and_then(|arr| arr.first())
+                {
+                    if let (Some(value), Some(classification), Some(timestamp)) = (
+                        first
                             .get("value")
                             .and_then(|v| v.as_str())
-                            .and_then(|s| s.parse().ok())
-                            .unwrap_or(75);
-                        let classification = first
+                            .and_then(|s| s.parse::<u8>().ok()),
+                        first
                             .get("value_classification")
                             .and_then(|v| v.as_str())
-                            .unwrap_or("Greed")
-                            .to_string();
-                        let timestamp = first
+                            .map(str::to_string),
+                        first
                             .get("timestamp")
                             .and_then(|v| v.as_str())
-                            .unwrap_or("0")
-                            .to_string();
-
-                        sentiment = SentimentData {
+                            .map(str::to_string),
+                    ) {
+                        fetched_sentiment = Some(SentimentData {
                             value,
                             classification,
                             timestamp,
-                        };
+                        });
                     }
                 }
             }
         }
     }
 
-    {
+    if let Some(sentiment) = fetched_sentiment {
         let mut lock = state.cached_sentiment.write().await;
         *lock = (Some(tokio::time::Instant::now()), sentiment.clone());
+        return (StatusCode::OK, Json(sentiment)).into_response();
     }
 
-    Json(sentiment)
+    // Do not poison cache with fabricated defaults; serve stale cache if previously valid, else 502
+    let lock = state.cached_sentiment.read().await;
+    if lock.0.is_some() {
+        return (StatusCode::OK, Json(lock.1.clone())).into_response();
+    }
+
+    (
+        StatusCode::BAD_GATEWAY,
+        Json(serde_json::json!({ "error": "Upstream sentiment service unavailable" })),
+    )
+        .into_response()
 }
 
 // WebSocket Upgrade Handler
@@ -2451,7 +2512,16 @@ async fn handle_ws_upgrade(
     ws: WebSocketUpgrade,
     State(state): State<AppState>,
 ) -> impl IntoResponse {
-    ws.on_upgrade(|socket| handle_ws_session(socket, state))
+    if ACTIVE_WS_CLIENTS.load(Ordering::Relaxed) >= MAX_WS_CLIENTS {
+        return (
+            StatusCode::SERVICE_UNAVAILABLE,
+            Json(serde_json::json!({ "error": "WebSocket connection limit reached" })),
+        )
+            .into_response();
+    }
+    ws.max_message_size(MAX_WS_MESSAGE_BYTES)
+        .on_upgrade(|socket| handle_ws_session(socket, state))
+        .into_response()
 }
 
 async fn handle_ws_session(socket: WebSocket, state: AppState) {
@@ -2459,6 +2529,7 @@ async fn handle_ws_session(socket: WebSocket, state: AppState) {
     let (mut sender, mut receiver) = socket.split();
     let mut broadcast_rx = state.broadcast_tx.subscribe();
     let mut subscribed_channels: HashSet<String> = HashSet::new();
+    let mut consecutive_lags: u32 = 0;
 
     info!(
         active_clients = ACTIVE_WS_CLIENTS.load(Ordering::Relaxed),
@@ -2474,16 +2545,26 @@ async fn handle_ws_session(socket: WebSocket, state: AppState) {
                         if let Ok(cmd) = serde_json::from_str::<ClientWsCommand>(&text) {
                             match cmd {
                                 ClientWsCommand::Subscribe { channels } => {
+                                    let mut accepted: Vec<String> = Vec::new();
                                     for ch in &channels {
+                                        if !is_valid_ws_channel(ch) {
+                                            continue;
+                                        }
+                                        if subscribed_channels.len() >= MAX_WS_CHANNELS_PER_CLIENT
+                                            && !subscribed_channels.contains(ch)
+                                        {
+                                            break;
+                                        }
                                         subscribed_channels.insert(ch.clone());
+                                        accepted.push(ch.clone());
                                     }
-                                    let resp = ServerWsEvent::Subscribed { channels: channels.clone() };
+                                    let resp = ServerWsEvent::Subscribed { channels: accepted.clone() };
                                     if let Ok(json) = serde_json::to_string(&resp) {
                                         let _ = sender.send(Message::Text(json.into())).await;
                                     }
 
                                     // Immediately send snapshot of matching items
-                                    for ch in &channels {
+                                    for ch in &accepted {
                                         if ch.starts_with("ticker:") {
                                             let sym = ch.trim_start_matches("ticker:");
                                             let tickers = state.latest_tickers.read().await;
@@ -2645,6 +2726,7 @@ async fn handle_ws_session(socket: WebSocket, state: AppState) {
                         };
 
                         if is_match {
+                            consecutive_lags = 0;
                             if let Ok(json) = serde_json::to_string(&event) {
                                 if let Err(e) = sender.send(Message::Text(json.into())).await {
                                     debug!(error = %e, "Failed to send event to WS client; closing connection");
@@ -2654,7 +2736,12 @@ async fn handle_ws_session(socket: WebSocket, state: AppState) {
                         }
                     }
                     Err(broadcast::error::RecvError::Lagged(skipped)) => {
-                        warn!(skipped = skipped, "Slow WebSocket client lagged behind broadcast channel");
+                        consecutive_lags += 1;
+                        warn!(skipped = skipped, consecutive_lags = consecutive_lags, "Slow WebSocket client lagged behind broadcast channel");
+                        if consecutive_lags >= MAX_WS_CONSECUTIVE_LAGS {
+                            warn!("Disconnecting chronically slow WebSocket client");
+                            break;
+                        }
                     }
                     Err(broadcast::error::RecvError::Closed) => {
                         break;
