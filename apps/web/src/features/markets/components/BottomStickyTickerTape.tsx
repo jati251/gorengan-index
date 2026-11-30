@@ -172,7 +172,7 @@ export function BottomStickyTickerTape() {
   return (
     <div
       aria-label="Real-time Market Ticker Tape"
-      className="fixed bottom-0 left-0 right-0 z-40 h-9 bg-[#3c3f5f] border-t border-white/[0.08] flex items-center font-mono select-none overflow-hidden transform-gpu [transform:translateZ(0)]"
+      className="fixed bottom-0 left-0 right-0 z-40 h-9 bg-slate-900 border-t border-slate-700 flex items-center font-mono select-none overflow-hidden transform-gpu [transform:translateZ(0)]"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
       onTouchStart={() => setIsPaused(true)}
@@ -181,7 +181,7 @@ export function BottomStickyTickerTape() {
       {/* Marquee Track Container with Edge Fades */}
       <div className="relative flex-1 w-full overflow-hidden h-full flex items-center">
         {/* Left fade gradient */}
-        <div className="pointer-events-none absolute left-0 top-0 bottom-0 w-12 bg-gradient-to-r from-[#3c3f5f] via-[#3c3f5f]/80 to-transparent z-10" />
+        <div className="pointer-events-none absolute left-0 top-0 bottom-0 w-12 bg-gradient-to-r from-slate-900 via-slate-900/80 to-transparent z-10" />
 
         {/* Hardware-accelerated CSS marquee track */}
         <div
@@ -213,7 +213,7 @@ export function BottomStickyTickerTape() {
         </div>
 
         {/* Right fade gradient */}
-        <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-12 bg-gradient-to-l from-[#3c3f5f] via-[#3c3f5f]/80 to-transparent z-10" />
+        <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-12 bg-gradient-to-l from-slate-900 via-slate-900/80 to-transparent z-10" />
       </div>
     </div>
   );

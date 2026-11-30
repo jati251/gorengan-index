@@ -1,22 +1,22 @@
 import { ColorType, type ChartOptions, type DeepPartial } from "lightweight-charts";
 
-/* ─── Theme Colors ────────────────────────────────────────────────── */
+/* ─── Theme Colors (Retro Modern Analog-Dark) ─────────────────────── */
 
 export const CHART_COLORS = {
-  background: "#2a2839",
-  text: "#c8df79",
-  grid: "rgba(85, 96, 126, 0.35)",
-  crosshair: "rgba(244, 196, 27, 0.65)",
-  crosshairLabel: "#55607e",
-  border: "rgba(85, 96, 126, 0.7)",
+  background: "#0d0e17",
+  text: "#939bb8",
+  grid: "rgba(41, 47, 74, 0.55)",
+  crosshair: "rgba(255, 184, 46, 0.78)",
+  crosshairLabel: "#1e2238",
+  border: "rgba(62, 71, 107, 0.75)",
 
-  candleUp: "#3fdf97",
-  candleDown: "#eb619f",
-  volumeUp: "rgba(63, 223, 151, 0.35)",
-  volumeDown: "rgba(235, 97, 159, 0.35)",
+  candleUp: "#2ef2a2",
+  candleDown: "#ff5478",
+  volumeUp: "rgba(46, 242, 162, 0.34)",
+  volumeDown: "rgba(255, 84, 120, 0.34)",
 
-  ema20: "#f4c41b",
-  ema50: "#c3e6eb",
+  ema20: "#ffb82e",
+  ema50: "#2ee6d6",
 } as const;
 
 /* ─── Chart Options Factory ───────────────────────────────────────── */
@@ -31,8 +31,8 @@ export function createChartOptions(
     autoSize: true,
     layout: {
       background: { type: ColorType.Solid, color: CHART_COLORS.background },
-      textColor: terminalTheme ? "#c3e6eb" : CHART_COLORS.text,
-      fontFamily: "monospace",
+      textColor: terminalTheme ? "#cbd1dc" : CHART_COLORS.text,
+      fontFamily: '"JetBrains Mono", ui-monospace, SFMono-Regular, monospace',
       fontSize: 11,
     },
     grid: {

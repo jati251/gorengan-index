@@ -107,7 +107,7 @@ export function LandingPageClient({ initialSymbol }: { initialSymbol?: string })
     <main className="site-home min-h-screen">
       <a
         href="#market"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[200] focus:px-3 focus:py-2 focus:bg-[#f4c41b] focus:text-[#2a2839] focus:font-bold focus:text-xs"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[200] focus:px-3 focus:py-2 focus:rounded-md focus:bg-amber-400 focus:text-slate-950 focus:font-bold focus:text-xs"
       >
         {locale === "id" ? "Langsung ke papan pasar" : "Skip to market board"}
       </a>
@@ -234,7 +234,7 @@ export function LandingPageClient({ initialSymbol }: { initialSymbol?: string })
               </div>
             </div>
             <div className="preview-content">
-              {isError && <div role="status" className="px-4 py-3 border-b border-[#55607e] font-mono text-sm text-[#f4c41b]"><span>{locale === "id" ? "Daftar instrumen cadangan digunakan. " : "Using the fallback instrument list. "}</span><button type="button" className="underline min-h-11" onClick={() => refetch()}>{locale === "id" ? "Muat ulang" : "Retry"}</button></div>}
+              {isError && <div role="status" className="px-4 py-3 border-b border-slate-700 font-mono text-xs text-amber-400"><span>{locale === "id" ? "Daftar instrumen cadangan digunakan. " : "Using the fallback instrument list. "}</span><button type="button" className="underline min-h-11" onClick={() => refetch()}>{locale === "id" ? "Muat ulang" : "Retry"}</button></div>}
               {activeTab === "chart" ? (
                 <div className="preview-grid ui-fade-in">
                   <Card className="preview-chart">

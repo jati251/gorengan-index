@@ -11,34 +11,27 @@ export function XVipSocialView({ data }: { data: WhaleRadarData }) {
   );
 
   return (
-    <div className="space-y-4">
-      <p className="text-sm text-zinc-300">
-        {id
-          ? "Berita dari RSS penerbit. Ini bukan unggahan X atau sinyal insider. Sentimen hanya klasifikasi kata pada judul; netral jika arah tidak jelas."
-          : "Publisher RSS news, not X posts or insider signals. Sentiment is a headline keyword classification; unclear direction remains neutral."}
-      </p>
-
-      <label className="block text-sm">
-        <span className="font-semibold text-zinc-300">{id ? "Cari berita / aset" : "Search headlines / assets"}</span>
+    <div className="space-y-2.5">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
         <input
+          aria-label={id ? "Cari berita / aset" : "Search headlines / assets"}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder={id ? "Contoh: Bitcoin, ETF, Fed..." : "e.g. Bitcoin, ETF, Fed..."}
-          className="block mt-1.5 w-full bg-zinc-900 border border-zinc-700 rounded-lg p-2.5 font-mono text-zinc-100 text-sm focus:border-amber-400 focus:outline-hidden"
+          placeholder={id ? "Cari berita / aset (Bitcoin, ETF, Fed...)" : "Search headlines / assets (Bitcoin, ETF, Fed...)"}
+          className="flex-1 bg-[#2a2839] border border-[#757e8a] px-2.5 py-1.5 font-mono text-zinc-100 text-sm focus:border-amber-400 focus:outline-hidden"
         />
-      </label>
-
-      <div className="flex flex-wrap gap-2 text-xs">
-        {data.vipSocialFeed.topMentionedAssets.map((a) => (
-          <button
-            type="button"
-            className="desk-button py-1 px-2.5 text-xs font-mono transition-transform hover:scale-105"
-            key={a.asset}
-            onClick={() => setSearch(a.asset)}
-          >
-            {a.asset}: <span className="text-amber-400 font-bold">{a.count}</span>
-          </button>
-        ))}
+        <div className="flex flex-wrap gap-1 text-xs">
+          {data.vipSocialFeed.topMentionedAssets.map((a) => (
+            <button
+              type="button"
+              className="desk-button text-xs font-mono"
+              key={a.asset}
+              onClick={() => setSearch(search === a.asset ? "" : a.asset)}
+            >
+              {a.asset} <span className="text-amber-400 font-bold">{a.count}</span>
+            </button>
+          ))}
+        </div>
       </div>
 
       {!posts.length && (
@@ -47,23 +40,23 @@ export function XVipSocialView({ data }: { data: WhaleRadarData }) {
         </p>
       )}
 
-      <div className="space-y-3">
+      <div className="grid gap-2 lg:grid-cols-2">
         {posts.map((p) => (
           <article
             key={p.id}
-            className="p-4 border border-zinc-700/80 rounded-xl bg-zinc-900/40 space-y-2 hover:border-zinc-600 transition-colors ui-fade-in"
+            className="p-2.5 border border-[#757e8a] bg-[#2a2839] space-y-1 hover:border-amber-400/60 transition-colors"
           >
             <a
               href={p.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="font-semibold text-zinc-100 underline hover:text-amber-300 transition-colors"
+              className="font-semibold text-sm text-zinc-100 underline hover:text-amber-300 transition-colors leading-snug block"
             >
               {p.title}
             </a>
-            <p className="text-xs text-zinc-400 font-mono">
+            <p className="text-[11px] text-zinc-400 font-mono">
               {p.publisher} · {new Date(p.publishedAt).toLocaleString()} ·{" "}
-              <span className={p.sentiment === "BULLISH" ? "text-emerald-400 font-bold" : p.sentiment === "BEARISH" ? "text-rose-400 font-bold" : "text-zinc-400"}>
+              <span className={p.sentiment === "BULLISH" ? "text-emerald-300 font-bold" : p.sentiment === "BEARISH" ? "text-rose-300 font-bold" : "text-zinc-400"}>
                 {p.sentiment}
               </span>
             </p>

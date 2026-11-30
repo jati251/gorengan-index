@@ -8,14 +8,14 @@ import { ChartHeader, ChartSkeleton } from "@/features/chart";
 import { WatchlistSidebar } from "@/features/watchlist";
 import { ExchangeRateReference } from "@/features/analysis/components/CalculatorPanel";
 import { MarketPulse } from "@/features/analysis/components/MarketPulse";
-import { DataState } from "@/components/ui/data-state";
+import { PanelSkeleton } from "@/components/ui/skeleton";
 import { ShareButton } from "@/components/ShareButton";
 import { useTerminalWebSocket } from "@/hooks/useTerminalWebSocket";
 import { useMarketStore } from "@/stores/marketStore";
 import { useWorkspaceStore, widgetKinds, type WidgetKind } from "@/stores/workspaceStore";
 import { useTranslation } from "@/features/i18n";
 
-const PanelFallback = () => <DataState loading />;
+const PanelFallback = () => <PanelSkeleton cards={4} rows={4} />;
 
 const TradingViewChart = dynamic(
   () => import("@/features/chart/components/TradingViewChart").then((m) => m.TradingViewChart),
@@ -182,16 +182,22 @@ export default function TerminalPage() {
     </div>
 
     <div className="desk-toolbar">
-      <div><span className="desk-eyebrow">{id ? "Workspace pribadi" : "Personal workspace"}</span><h1>{labels[active]}<span>/</span><button type="button" onClick={() => symbolDialog.current?.showModal()} aria-label={id ? "Pilih instrumen" : "Choose instrument"}>{symbol}<ChevronDown size={14} /></button></h1></div>
+      <div className="desk-toolbar-title">
+        <h1>
+          {labels[active]}
+          <span aria-hidden="true">/</span>
+          <button type="button" onClick={() => symbolDialog.current?.showModal()} aria-label={id ? "Pilih instrumen" : "Choose instrument"}>{symbol}<ChevronDown size={14} /></button>
+        </h1>
+        <span className="desk-toolbar-subtitle">{descriptions[active]}</span>
+      </div>
       <div className="desk-toolbar-actions"><ExchangeRateReference onOpen={() => open("calculator")} /><ShareButton variant="toolbar" symbol={symbol} symbolName={symbols.find((s) => s.id === symbol)?.name} /><button type="button" className="desk-button" aria-label={id ? "Cari aset (Ctrl+K)" : "Find asset (Ctrl+K)"} onClick={() => symbolDialog.current?.showModal()}><Search size={15} /><span>{id ? "Cari aset" : "Find asset"}</span><kbd className="desk-kbd" aria-hidden="true">⌘K</kbd></button><button type="button" className="desk-button desk-focus-toggle" aria-pressed={focus} onClick={toggleFocus}><Focus size={15} /><span>{id ? "Fokus" : "Focus"}</span></button></div>
     </div>
 
     <div className="workspace-grid">
       {!isCompact && <aside className="watch-panel"><div className="watch-panel-heading"><PanelLeft size={15} /><h2>Watchlist</h2><span>{symbols.length}</span></div><WatchlistSidebar isLoading={isLoading} symbols={symbols} onSelectSymbol={handleSymbolPick} /></aside>}
       <section id="workspace-panel" role="tabpanel" aria-labelledby={`workspace-tab-${active}`} className="workspace-content">
-        <p className="workspace-description">{descriptions[active]}</p>
         {isError && <div className="desk-data-note" role="status"><span>{id ? "Daftar instrumen cadangan digunakan." : "Using the fallback instrument list."}</span><button type="button" onClick={() => refetchSymbols()}>{id ? "Muat ulang daftar" : "Reload instruments"}</button></div>}
-        <div key={active} className="ui-fade-in flex flex-col gap-4 min-w-0">
+        <div key={active} className="ui-fade-in flex flex-col gap-3 min-w-0">
           {active === "overview" && <><MarketPulse loading={isLoading} symbols={symbols} />{chart}<div className="overview-analysis"><AnalysisPanel mode="summary" /><button type="button" className="projection-entry" onClick={() => open("prediction")}><ChartNoAxesCombined size={25} /><span className="desk-eyebrow">{id ? "Langkah berikutnya" : "Look ahead"}</span><strong>{id ? "Baca skenario harga" : "Explore price scenarios"}</strong><p>{id ? "Proyeksi 5, 10, atau 20 candle dengan rentang volatilitas historis." : "Project 5, 10 or 20 candles with a historical volatility range."}</p><span>{id ? "Buka prediksi" : "Open prediction"}<ArrowUpRight size={16} /></span></button></div>{isCompact && <MarketComposition symbols={symbols} loading={isLoading} />}{marketBoard}</>}
           {active === "chart" && <>{chart}<AnalysisPanel mode="summary" /></>}
           {active === "calculator" && <CalculatorPanel />}

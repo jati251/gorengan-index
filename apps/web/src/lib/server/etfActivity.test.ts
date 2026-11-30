@@ -20,6 +20,11 @@ test("holdings archive distinguishes derived USD, null baseline and zero changes
 test("reported flows use IBIT header position, USD millions, parentheses and unknown rather than zero", () => {
   const raw = '<table><tr><th>Date</th><th>FBTC</th><th>IBIT</th></tr><tr><td>11 Jan 2024</td><td>999</td><td>(12.5)</td></tr><tr><td>12 Jan 2024</td><td>1</td><td>0.0</td></tr><tr><td>15 Jan 2024</td><td>-</td><td>-</td></tr></table>';
   assert.deepEqual(parseReportedFlows(raw).map((r) => r.netFlowUsd), [-12500000, 0, null]);
+  const bitbo = '<table><tr><th>Date</th><th>IBIT</th><th>FBTC</th></tr><tr><td>Nov 27, 2026</td><td>-326.3</td><td>-27.2</td></tr><tr><td>Nov 25, 2026</td><td>1,216.5</td><td>0.0</td></tr><tr><td>Average</td><td>-252.6</td><td>-24.2</td></tr></table>';
+  assert.deepEqual(parseReportedFlows(bitbo), [
+    { date: "2026-11-27", netFlowUsd: -326300000 },
+    { date: "2026-11-25", netFlowUsd: 1216500000 },
+  ]);
   assert.throws(() => parseReportedFlows('<html>challenge</html>'));
   assert.throws(() => parseReportedFlows(raw.replace('(12.5)', '(12.5')));
   assert.throws(() => parseReportedFlows(raw.replace('<td>(12.5)</td>', '')));

@@ -23,7 +23,7 @@ export function Badge({
   return (
     <span
       className={clsx(
-        "inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-xs font-mono font-medium border uppercase tracking-wider",
+        "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[2px] text-xs font-mono font-semibold border uppercase tracking-wider shadow-[2px_2px_0_rgba(0,0,0,0.45)]",
         variantStyles[variant],
         className
       )}

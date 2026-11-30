@@ -4,6 +4,7 @@ import { publicData, finite, type SourceState } from "./publicData";
 import { decodeXml } from "./radarParsers";
 
 export const FLOW_URL = "https://farside.co.uk/bitcoin-etf-flow-all-data/";
+export const BITBO_FLOW_URL = "https://bitbo.io/treasuries/etf-flows/";
 export const HISTORY_URL = "https://xoomar.com/api/markets/etf-flows?asset=btc&days=180";
 export const ISSUER_URL = "https://www.ishares.com/us/products/333011/ishares-bitcoin-trust-etf/latest-holdings.csv";
 export interface HoldingSnapshot { date: string; btcHeld: number; sourceUrl: string; observedAt: number }
@@ -14,6 +15,7 @@ export interface EtfActivityRow {
 export interface EtfActivity {
   rows: EtfActivityRow[]; sources: SourceState[]; persistenceError: string | null;
   walletTracking: "unavailable";
+  latestHoldings?: { date: string; btcHeld: number; aumUsd: number | null; sourceUrl: string } | null;
 }
 const validDate = (date: unknown): date is string => typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date)
   && Number.isFinite(Date.parse(date)) && new Date(date).toISOString().slice(0, 10) === date
@@ -22,14 +24,14 @@ const validDate = (date: unknown): date is string => typeof date === "string" &&
 export function parseHoldingHistory(raw: string) {
   const payload = JSON.parse(raw);
   if (!Array.isArray(payload.data)) throw new Error("Missing holdings history");
-  const rows = new Map<string, { date: string; btcHeld: number; estimatedHoldingsChangeUsd: number | null }>();
+  const rows = new Map<string, { date: string; btcHeld: number; estimatedHoldingsChangeUsd: number | null; aumUsd: number | null }>();
   for (const item of payload.data) {
     if (item.ticker !== "IBIT" || item.asset !== "btc") continue;
-    const btcHeld = finite(item.holdings), usd = finite(item.flowUsd);
+    const btcHeld = finite(item.holdings), usd = finite(item.flowUsd), aum = finite(item.aumUsd);
     if (!validDate(item.date) || btcHeld === null || btcHeld <= 0 || btcHeld > 21_000_000
       || (item.flowUsd != null && usd === null)) throw new Error("Invalid IBIT holdings history row");
     if (rows.has(item.date)) throw new Error("Duplicate IBIT holdings date");
-    rows.set(item.date, { date: item.date, btcHeld, estimatedHoldingsChangeUsd: usd });
+    rows.set(item.date, { date: item.date, btcHeld, estimatedHoldingsChangeUsd: usd, aumUsd: aum !== null && aum > 0 ? aum : null });
   }
   if (!rows.size) throw new Error("No IBIT history published");
   return [...rows.values()].sort((a, b) => a.date.localeCompare(b.date));
@@ -42,10 +44,15 @@ export function parseReportedFlows(html: string) {
     const cells = [...tr.matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]>/gi)].map((m) => decodeXml(m[1]).replace(/\u00a0|&nbsp;/g, " ").trim());
     if (cells.includes("IBIT")) { ibitIndex = cells.indexOf("IBIT"); continue; }
     if (ibitIndex < 1) continue;
-    const match = cells[0]?.match(/^(\d{1,2}) ([A-Z][a-z]{2}) (\d{4})$/);
-    if (!match) continue;
-    const month = months.indexOf(match[2]);
-    const date = `${match[3]}-${String(month + 1).padStart(2, "0")}-${match[1].padStart(2, "0")}`;
+    const cell0 = cells[0] ?? "";
+    const dmyMatch = cell0.match(/^(\d{1,2}) ([A-Z][a-z]{2}) (\d{4})$/);
+    const mdyMatch = !dmyMatch ? cell0.match(/^([A-Z][a-z]{2}) (\d{1,2}), (\d{4})$/) : null;
+    if (!dmyMatch && !mdyMatch) continue;
+    const day = dmyMatch ? dmyMatch[1] : mdyMatch![2];
+    const monthName = dmyMatch ? dmyMatch[2] : mdyMatch![1];
+    const year = dmyMatch ? dmyMatch[3] : mdyMatch![3];
+    const month = months.indexOf(monthName);
+    const date = `${year}-${String(month + 1).padStart(2, "0")}-${day.padStart(2, "0")}`;
     if (month < 0 || !validDate(date)) throw new Error("Invalid flow date");
     const value = cells[ibitIndex];
     if (value === undefined) throw new Error("Missing IBIT flow cell");
@@ -109,14 +116,34 @@ export function archiveSnapshots(incoming: HoldingSnapshot[], directory = proces
   archiveQueue = task.catch(() => {});
   return task;
 }
-export async function getEtfActivity(official: { asOf: string; btcHeld: number } | null): Promise<EtfActivity> {
-  const [history, flows] = await Promise.all([
-    publicData.read(HISTORY_URL, { source: "XOOMAR · issuer holdings archive / derived USD change", timeoutMs: 20_000, ttlMs: 3_600_000, failureRetryMs: 60_000, maxStaleMs: 86_400_000, parse: parseHoldingHistory }),
-    publicData.read(FLOW_URL, { source: "Farside · reported ETF net flow", ttlMs: 3_600_000, failureRetryMs: 3_600_000, maxStaleMs: 86_400_000, parse: parseReportedFlows }),
+export async function getEtfActivity(official: { asOf: string; btcHeld: number; marketValueUsd?: number } | null): Promise<EtfActivity> {
+  const [history, bitboFlows, farsideFlows] = await Promise.all([
+    publicData.read(HISTORY_URL, { source: "XOOMAR · issuer holdings archive / derived USD change", timeoutMs: 20_000, ttlMs: 600_000, failureRetryMs: 60_000, maxStaleMs: 86_400_000, parse: parseHoldingHistory }),
+    publicData.read(BITBO_FLOW_URL, { source: "Bitbo · reported ETF net flow", timeoutMs: 12_000, ttlMs: 600_000, failureRetryMs: 120_000, maxStaleMs: 86_400_000, parse: parseReportedFlows }),
+    publicData.read(FLOW_URL, { source: "Farside · reported ETF net flow", ttlMs: 600_000, failureRetryMs: 3_600_000, maxStaleMs: 86_400_000, parse: parseReportedFlows }),
   ]);
   const incoming: HoldingSnapshot[] = (history.data ?? []).map((s) => ({ date: s.date, btcHeld: s.btcHeld, sourceUrl: HISTORY_URL, observedAt: history.fetchedAt! }));
   if (official) incoming.push({ date: official.asOf, btcHeld: official.btcHeld, sourceUrl: ISSUER_URL, observedAt: Date.now() });
   let snapshots = incoming, persistenceError: string | null = null;
   try { snapshots = await archiveSnapshots(incoming); } catch (error) { persistenceError = error instanceof Error ? error.message : "Local archive unavailable"; }
-  return { rows: activityRows(snapshots, history.data ?? [], flows.data ?? []), sources: [history, flows].map(({ data: _data, ...state }) => state), persistenceError, walletTracking: "unavailable" };
+  const mergedFlows = new Map<string, number | null>();
+  for (const f of bitboFlows.data ?? []) mergedFlows.set(f.date, f.netFlowUsd);
+  for (const f of farsideFlows.data ?? []) mergedFlows.set(f.date, f.netFlowUsd);
+  const flows = [...mergedFlows].map(([date, netFlowUsd]) => ({ date, netFlowUsd }));
+  const latestHistory = history.data?.at(-1);
+  const latestSnapshot = snapshots.at(-1);
+  const latestHoldings = official
+    ? { date: official.asOf, btcHeld: official.btcHeld, aumUsd: official.marketValueUsd ?? null, sourceUrl: ISSUER_URL }
+    : latestHistory
+      ? { date: latestHistory.date, btcHeld: latestHistory.btcHeld, aumUsd: latestHistory.aumUsd, sourceUrl: HISTORY_URL }
+      : latestSnapshot
+        ? { date: latestSnapshot.date, btcHeld: latestSnapshot.btcHeld, aumUsd: null, sourceUrl: latestSnapshot.sourceUrl }
+        : null;
+  return {
+    rows: activityRows(snapshots, history.data ?? [], flows),
+    sources: [history, bitboFlows, farsideFlows].map(({ data: _data, ...state }) => state),
+    persistenceError,
+    walletTracking: "unavailable",
+    latestHoldings,
+  };
 }

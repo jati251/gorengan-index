@@ -117,13 +117,13 @@ function LoginForm() {
           >
             <div className="flex items-center gap-2.5">
               {isLoading ? (
-                <div className="w-4 h-4 border-2 border-[#2a2839] border-t-transparent rounded-full animate-spin" />
+                <div className="w-4 h-4 border-2 border-slate-950 border-t-transparent rounded-full animate-spin" />
               ) : (
                 <GoogleIcon />
               )}
               <span>{isLoading ? dict.login.connecting : dict.login.continueWithGoogle}</span>
             </div>
-            <ArrowRight className="w-4 h-4 text-[#2a2839]/80" />
+            <ArrowRight className="w-4 h-4 text-slate-950/80" />
           </button>
 
           <p className="login-footnote">
@@ -159,7 +159,7 @@ export default function LoginPage() {
     <Suspense
       fallback={
         <main className="login-page h-[100dvh] flex items-center justify-center">
-          <p className="m-auto text-sm text-[#c3e6eb] font-mono animate-pulse">
+          <p className="m-auto text-sm text-slate-200 font-mono animate-pulse">
             Loading sign-in…
           </p>
         </main>

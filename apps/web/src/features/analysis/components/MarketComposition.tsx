@@ -7,7 +7,7 @@ import { useWatchlistStore } from "@/stores/watchlistStore";
 import { useTranslation } from "@/features/i18n";
 import { marketComposition } from "../utils/analysis";
 
-const colors: Record<string, string> = { crypto: "#3fdf97", fx: "#26a6ac", us_stocks: "#f4c41b", idx_stocks: "#eb619f", other: "#b4c5d4", up: "#3fdf97", down: "#eb619f", flat: "#f4c41b", missing: "#b4c5d4" };
+const colors: Record<string, string> = { crypto: "#2ef2a2", fx: "#2ee6d6", us_stocks: "#ffb82e", idx_stocks: "#ff5478", other: "#939bb8", up: "#2ef2a2", down: "#ff5478", flat: "#ffb82e", missing: "#939bb8" };
 
 export function MarketComposition({ symbols, compact = false, loading = false }: { symbols: MarketSymbol[]; compact?: boolean; loading?: boolean }) {
   const { locale } = useTranslation();

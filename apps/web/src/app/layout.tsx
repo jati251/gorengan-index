@@ -1,8 +1,22 @@
 import type { Metadata, Viewport } from "next";
 import { cookies, headers } from "next/headers";
+import { Space_Grotesk, JetBrains_Mono } from "next/font/google";
 import "@fontsource/press-start-2p/latin-400.css";
-import "@fontsource/vt323/latin-400.css";
 import "./globals.css";
+
+const spaceGrotesk = Space_Grotesk({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-display",
+  display: "swap",
+});
+
+const jetBrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-mono",
+  display: "swap",
+});
 import { Providers } from "./providers";
 import PwaRegister from "@/components/PwaRegister";
 import {
@@ -252,7 +266,7 @@ export default async function RootLayout({
   };
 
   return (
-    <html lang={locale} className="dark">
+    <html lang={locale} className={`dark ${spaceGrotesk.variable} ${jetBrainsMono.variable}`}>
       <head>
         <script
           type="application/ld+json"
@@ -261,7 +275,7 @@ export default async function RootLayout({
           }}
         />
       </head>
-      <body className="bg-[#2a2839] text-slate-200 antialiased min-h-screen">
+      <body className="bg-slate-950 text-slate-200 antialiased min-h-screen">
         <Providers initialLocale={locale}>
           <PwaRegister />
           {children}

@@ -31,104 +31,89 @@ export function WhaleWalletsView({ data }: { data: WhaleRadarData }) {
   }
 
   return (
-    <div className="space-y-5">
-      <p className="text-sm text-zinc-300">
-        {id
-          ? "Total output transaksi termasuk kembalian ke pengirim. Transfer bukan bukti penjualan. Sampel mempool ini tidak mencakup seluruh aktivitas Bitcoin; identitas pemilik tidak disimpulkan dari awalan alamat."
-          : "Transaction outputs include change returned to the sender. Transfers do not prove sales. This mempool sample is not complete Bitcoin activity; address prefixes do not establish ownership."}
-      </p>
-
-      {/* Top Stats Cards */}
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div className="p-4 border border-zinc-700/80 rounded-xl bg-zinc-900/40 space-y-1 shadow-sm ui-fade-in">
-          <p className="text-xs text-zinc-400 font-mono">{id ? "Saldo alamat yang berhasil dimuat" : "Balances of successfully loaded addresses"}</p>
-          <strong className="text-xl sm:text-2xl font-mono font-bold text-amber-400 block">{formatBtc(data.stats.topWhalesHoldingsBtc)}</strong>
+    <div className="space-y-3">
+      {/* Compact Stats Strip */}
+      <div className="grid gap-2 grid-cols-2">
+        <div className="p-2.5 border border-[#757e8a] bg-[#2a2839]">
+          <p className="text-xs text-zinc-400">{id ? "Saldo alamat pantauan" : "Tracked balances"}</p>
+          <strong className="text-lg sm:text-xl font-mono font-bold text-amber-400 block">{formatBtc(data.stats.topWhalesHoldingsBtc)}</strong>
         </div>
-        <div className="p-4 border border-zinc-700/80 rounded-xl bg-zinc-900/40 space-y-1 shadow-sm ui-fade-in">
-          <p className="text-xs text-zinc-400 font-mono">{id ? "Bagian dari suplai ditambang" : "Share of mined supply"}</p>
-          <strong className="text-xl sm:text-2xl font-mono font-bold text-cyan-400 block">{formatPercent(data.stats.topWhalesSupplySharePercent, false)}</strong>
-          <p className="text-xs text-zinc-400 font-mono">{formatBtc(data.stats.circulatingSupplyBtc, 0)}</p>
+        <div className="p-2.5 border border-[#757e8a] bg-[#2a2839]">
+          <p className="text-xs text-zinc-400">{id ? "Porsi suplai ditambang" : "Share of mined supply"}</p>
+          <div className="flex items-baseline gap-2">
+            <strong className="text-lg sm:text-xl font-mono font-bold text-cyan-300">{formatPercent(data.stats.topWhalesSupplySharePercent, false)}</strong>
+            <span className="text-xs text-zinc-400 font-mono">{formatBtc(data.stats.circulatingSupplyBtc, 0)}</span>
+          </div>
         </div>
       </div>
 
-      <div className="flex items-center justify-between">
-        <h3 className="font-bold text-base text-zinc-100">{id ? "Alamat pantauan" : "Watched addresses"}</h3>
-        {copyStatus && (
-          <span
-            role="status"
-            className="ui-pop-in inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 font-mono text-xs font-semibold"
-          >
-            <Check size={13} />
-            <span>{copyStatus}</span>
-          </span>
-        )}
-      </div>
-
-      {!data.whaleEntities.length && <p role="status" className="text-xs text-zinc-400">{id ? "Saldo alamat belum tersedia." : "Address balances unavailable."}</p>}
-      <div className="space-y-3">
-        {data.whaleEntities.map((w) => (
-          <article
-            key={w.id}
-            className="p-4 border border-zinc-700/80 rounded-xl bg-zinc-900/40 space-y-2 hover:border-zinc-600 transition-colors ui-fade-in"
-          >
-            <div className="flex items-center justify-between gap-3 flex-wrap">
-              <a href={w.explorerUrl} target="_blank" rel="noopener noreferrer" className="underline font-mono break-all text-xs sm:text-sm text-amber-300 hover:text-amber-200">
-                {w.address}
-              </a>
-              <button
-                type="button"
-                className="desk-button shrink-0 flex items-center gap-1.5 text-xs py-1 px-2.5"
-                onClick={() => void copy(w.address)}
-              >
-                <Copy size={12} />
-                <span>{id ? "Salin" : "Copy"}</span>
-              </button>
-            </div>
-            <p className="font-mono text-sm text-zinc-100 font-semibold">
-              {formatBtc(w.balanceBtc)} · <span className="text-zinc-400 font-normal">{formatUsd(w.balanceUsd, true)}</span>
-            </p>
-            <p className="text-xs text-zinc-400">{id ? "Atribusi pemilik belum diverifikasi." : w.labelNote}</p>
-            <SourceStatus source={w.source} />
-          </article>
-        ))}
-      </div>
-
-      <label className="text-sm flex gap-3 items-center flex-wrap pt-2">
-        <span className="font-medium text-zinc-300">{id ? "Minimum total output (BTC)" : "Minimum output total (BTC)"}</span>
-        <input
-          type="number"
-          min="5"
-          step="1"
-          value={minimum}
-          onChange={(e) => setMinimum(Math.max(5, Number(e.target.value) || 5))}
-          className="w-28 bg-zinc-900 border border-zinc-700 rounded-lg p-2 font-mono text-zinc-100 text-sm"
-        />
-      </label>
-      <p className="text-xs text-zinc-400">
-        {transactions.length} {id ? "transaksi cocok; maks. 30 terbesar dari sampel, batas pengambilan 5 BTC." : "matching transactions; at most 30 largest from the sample, retrieval threshold 5 BTC."}
-      </p>
-
-      {!transactions.length && <p role="status" className="text-xs text-zinc-400">{id ? "Tidak ada transaksi tersedia di atas ambang ini." : "No available transactions above this threshold."}</p>}
       <div className="space-y-2">
-        {transactions.map((tx) => (
-          <article
-            key={tx.txid}
-            className="p-3 border border-zinc-700/80 rounded-xl bg-zinc-900/40 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-4 hover:border-zinc-600 transition-colors ui-fade-in"
-          >
-            <div className="min-w-0">
-              <a href={tx.explorerUrl} target="_blank" rel="noopener noreferrer" className="font-mono underline text-amber-300 hover:text-amber-200 text-xs sm:text-sm break-all">
-                {tx.txidShort}
-              </a>
-              <p className="text-xs text-zinc-400 mt-0.5">
-                {new Date(tx.timestamp).toLocaleTimeString()} · {tx.status} · {tx.senderLabel} → {tx.receiverLabel}
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="font-bold text-sm text-zinc-100">{id ? "Alamat pantauan" : "Watched addresses"}</h3>
+          {copyStatus && (
+            <span role="status" className="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-mono text-xs">
+              <Check size={12} /><span>{copyStatus}</span>
+            </span>
+          )}
+        </div>
+        {!data.whaleEntities.length && <p role="status" className="text-xs text-zinc-400">{id ? "Saldo alamat belum tersedia." : "Address balances unavailable."}</p>}
+        <div className="grid gap-2 lg:grid-cols-2">
+          {data.whaleEntities.map((w) => (
+            <article key={w.id} className="p-2.5 border border-[#757e8a] bg-[#2a2839] space-y-1 hover:border-amber-400/60 transition-colors">
+              <div className="flex items-center justify-between gap-2">
+                <a href={w.explorerUrl} target="_blank" rel="noopener noreferrer" className="underline font-mono text-xs text-amber-300 hover:text-amber-200 truncate">
+                  {w.address}
+                </a>
+                <button type="button" className="desk-button shrink-0 text-xs" onClick={() => void copy(w.address)}>
+                  <Copy size={12} /><span>{id ? "Salin" : "Copy"}</span>
+                </button>
+              </div>
+              <p className="font-mono text-sm text-zinc-100 font-semibold">
+                {formatBtc(w.balanceBtc)} <span className="text-zinc-400 font-normal">· {formatUsd(w.balanceUsd, true)}</span>
               </p>
-            </div>
-            <div className="text-left sm:text-right shrink-0 font-mono">
-              <span className="font-bold text-zinc-100">{formatBtc(tx.amountBtc, 4)}</span>
-              <p className="text-xs text-zinc-400">{formatUsd(tx.amountUsd, true)}</p>
-            </div>
-          </article>
-        ))}
+              <SourceStatus source={w.source} />
+            </article>
+          ))}
+        </div>
+      </div>
+
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <label className="text-xs flex gap-2 items-center">
+            <span className="font-medium text-zinc-300">{id ? "Min output (BTC)" : "Min output (BTC)"}</span>
+            <input
+              type="number"
+              min="5"
+              step="1"
+              value={minimum}
+              onChange={(e) => setMinimum(Math.max(5, Number(e.target.value) || 5))}
+              className="w-20 bg-[#2a2839] border border-[#757e8a] px-2 py-1 font-mono text-zinc-100 text-xs"
+            />
+          </label>
+          <span className="text-xs text-zinc-400 font-mono">
+            {transactions.length} {id ? "tx (sampel mempool ≥5 BTC)" : "txs (mempool sample ≥5 BTC)"}
+          </span>
+        </div>
+
+        {!transactions.length && <p role="status" className="text-xs text-zinc-400">{id ? "Tidak ada transaksi di atas ambang ini." : "No transactions above this threshold."}</p>}
+        <div className="grid gap-1.5 lg:grid-cols-2">
+          {transactions.map((tx) => (
+            <article key={tx.txid} className="px-2.5 py-2 border border-[#757e8a] bg-[#2a2839] flex items-center justify-between gap-2 hover:border-amber-400/60 transition-colors">
+              <div className="min-w-0">
+                <a href={tx.explorerUrl} target="_blank" rel="noopener noreferrer" className="font-mono underline text-amber-300 text-xs block truncate">
+                  {tx.txidShort}
+                </a>
+                <p className="text-[11px] text-zinc-400 truncate">
+                  {new Date(tx.timestamp).toLocaleTimeString()} · {tx.senderLabel} → {tx.receiverLabel}
+                </p>
+              </div>
+              <div className="text-right shrink-0 font-mono">
+                <span className="font-bold text-sm text-zinc-100 block leading-tight">{formatBtc(tx.amountBtc, 4)}</span>
+                <span className="text-[11px] text-zinc-400">{formatUsd(tx.amountUsd, true)}</span>
+              </div>
+            </article>
+          ))}
+        </div>
       </div>
     </div>
   );

@@ -7,52 +7,99 @@ import { SourceStatus } from "./SourceStatus";
 
 export function BlackRockEtfView({ data }: { data: WhaleRadarData }) {
   const id = useTranslation().locale === "id";
-  return (
-    <div className="space-y-4">
-      <p className="text-sm text-zinc-300">
-        {id
-          ? "Harga ETF adalah kuotasi tertunda atau penutupan terakhir. Volume saham bukan arus dana bersih ETF. Cadangan IBIT dibaca dari CSV resmi BlackRock; riwayat aktivitas tersedia di bawah."
-          : "ETF prices are delayed quotes or the last close. Share volume is not ETF net flow. IBIT reserves come from the official BlackRock CSV; dated activity is shown below."}
-      </p>
+  const latestChange = data.etfSummary.activity.rows.find((r) => r.holdingsChangeBtc !== null);
+  const fiveDay = data.etfSummary.fiveDayNetFlowUsd;
+  const ibit = data.etfSummary.ibit;
 
-      {/* Featured IBIT Holdings Card */}
-      <div className="p-4 border border-zinc-700/80 rounded-xl bg-zinc-900/50 space-y-1 shadow-sm ui-fade-in">
-        <div className="flex items-center justify-between flex-wrap gap-2">
-          <h3 className="font-bold text-zinc-100 font-mono">IBIT · {id ? "Kepemilikan dilaporkan penerbit" : "Issuer-reported holdings"}</h3>
-          <span className="text-xs text-zinc-400 font-mono">{id ? "Tanggal laporan" : "Disclosure date"}: {data.etfSummary.holdingsAsOf ?? "—"}</span>
+  return (
+    <div className="space-y-3">
+      {/* Compact 4-Card IBIT KPI Strip */}
+      <div className="grid gap-2 grid-cols-2 lg:grid-cols-4">
+        <div className="p-2.5 border border-[#757e8a] bg-[#2a2839] min-w-0">
+          <div className="flex items-center justify-between gap-1 text-xs text-zinc-400">
+            <span>IBIT {id ? "Cadangan" : "Holdings"}</span>
+            <span className="font-mono text-amber-300">{data.etfSummary.holdingsAsOf ?? "—"}</span>
+          </div>
+          <div className="text-lg sm:text-xl font-mono font-bold text-amber-400 leading-tight mt-0.5 truncate">
+            {formatBtc(ibit.btcHeld)}
+          </div>
+          <div className="text-xs font-mono text-zinc-400 truncate">{formatUsd(ibit.aumUsd, true)}</div>
         </div>
-        <div className="text-2xl font-mono font-bold text-amber-400">
-          {formatBtc(data.etfSummary.ibit.btcHeld)}{" "}
-          <span className="text-sm font-normal text-zinc-300">({formatUsd(data.etfSummary.ibit.aumUsd, true)})</span>
+
+        <div className="p-2.5 border border-[#757e8a] bg-[#2a2839] min-w-0">
+          <div className="text-xs text-zinc-400">{id ? "Perubahan Terakhir" : "Latest BTC Change"}</div>
+          <div className={`text-lg sm:text-xl font-mono font-bold leading-tight mt-0.5 truncate ${
+            !latestChange || latestChange.holdingsChangeBtc === null ? "text-zinc-400"
+              : latestChange.holdingsChangeBtc > 0 ? "text-emerald-300"
+              : latestChange.holdingsChangeBtc < 0 ? "text-rose-300" : "text-zinc-200"
+          }`}>
+            {latestChange?.holdingsChangeBtc != null
+              ? `${latestChange.holdingsChangeBtc > 0 ? "+" : ""}${formatBtc(latestChange.holdingsChangeBtc)}`
+              : "—"}
+          </div>
+          <div className="text-xs font-mono text-zinc-400 truncate">
+            {latestChange ? `${latestChange.date} vs ${latestChange.previousHoldingsDate ?? "—"}` : "—"}
+          </div>
         </div>
-        <p className="text-xs text-zinc-400">{id ? "Nilai pasar kepemilikan BTC, bukan total AUM semua ETF." : "BTC holdings market value, not all-ETF AUM."}</p>
+
+        <div className="p-2.5 border border-[#757e8a] bg-[#2a2839] min-w-0">
+          <div className="text-xs text-zinc-400">{id ? "Arus Bersih 5 Hari" : "5-Day Net Flow"}</div>
+          <div className={`text-lg sm:text-xl font-mono font-bold leading-tight mt-0.5 truncate ${
+            fiveDay === null ? "text-zinc-400" : fiveDay >= 0 ? "text-emerald-300" : "text-rose-300"
+          }`}>
+            {fiveDay !== null ? `${fiveDay > 0 ? "+" : ""}${formatUsd(fiveDay, true)}` : "—"}
+          </div>
+          <div className="text-xs text-zinc-400 truncate">{id ? "5 sesi laporan terakhir" : "Last 5 disclosure sessions"}</div>
+        </div>
+
+        <div className="p-2.5 border border-[#757e8a] bg-[#2a2839] min-w-0">
+          <div className="text-xs text-zinc-400">IBIT {id ? "Harga Sesi" : "Market Quote"}</div>
+          <div className="flex items-baseline gap-2 mt-0.5">
+            <span className="text-lg sm:text-xl font-mono font-bold text-zinc-100 leading-tight">{formatUsd(ibit.price)}</span>
+            <span className={`text-xs font-mono font-semibold ${ibit.changePercent24h != null && ibit.changePercent24h >= 0 ? "text-emerald-300" : "text-rose-300"}`}>
+              {formatPercent(ibit.changePercent24h)}
+            </span>
+          </div>
+          <div className="text-xs font-mono text-zinc-400 truncate">
+            Vol: {ibit.volume24h?.toLocaleString() ?? "—"}
+          </div>
+        </div>
       </div>
 
       <IbitActivityView activity={data.etfSummary.activity} id={id} />
 
-      {/* Grid of all ETFs */}
-      <div className="grid gap-3 sm:grid-cols-2">
-        {data.etfSummary.allEtfs.map((etf) => (
-          <article
-            key={etf.symbol}
-            className="p-4 rounded-xl border border-zinc-700/80 bg-zinc-900/40 space-y-2 hover:border-zinc-600 transition-colors ui-fade-in"
-          >
-            <h3 className="font-bold text-zinc-100">{etf.symbol} · {etf.name}</h3>
-            <p className="text-xs text-zinc-400">{etf.issuer}</p>
-            <div className="text-xl font-mono text-zinc-100">
-              {formatUsd(etf.price)}{" "}
-              <span className="text-sm">{formatPercent(etf.changePercent24h)}</span>
-            </div>
-            <p className="text-xs text-zinc-300">
-              {id ? "Volume sesi (saham)" : "Session volume (shares)"}: {etf.volume24h?.toLocaleString() ?? "—"}
-            </p>
-            <SourceStatus source={etf.source} asOf={etf.asOf} />
-          </article>
-        ))}
+      {/* Compact ETF Quotes Comparison Grid */}
+      <div className="space-y-1.5">
+        <div className="flex items-center justify-between gap-2 text-xs text-zinc-400">
+          <h3 className="font-bold text-zinc-200">{id ? "Perbandingan ETF Bitcoin AS" : "US Spot Bitcoin ETFs"}</h3>
+          <a href="https://www.ishares.com/us/products/333011/ishares-bitcoin-trust-etf" target="_blank" rel="noopener noreferrer" className="underline text-amber-300">
+            {id ? "Laporan resmi iShares" : "Official iShares"}
+          </a>
+        </div>
+        <div className="grid gap-2 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+          {data.etfSummary.allEtfs.map((etf) => (
+            <article
+              key={etf.symbol}
+              className="p-2.5 border border-[#757e8a] bg-[#2a2839] hover:border-amber-400/70 transition-colors space-y-1"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <strong className="font-mono text-sm text-zinc-100">{etf.symbol}</strong>
+                  <span className="text-xs text-zinc-400 ml-1.5">{etf.issuer}</span>
+                </div>
+                <span className={`text-xs font-mono font-semibold shrink-0 ${etf.changePercent24h != null && etf.changePercent24h >= 0 ? "text-emerald-300" : "text-rose-300"}`}>
+                  {formatPercent(etf.changePercent24h)}
+                </span>
+              </div>
+              <div className="flex items-baseline justify-between gap-2 font-mono">
+                <span className="text-base font-bold text-zinc-100">{formatUsd(etf.price)}</span>
+                <span className="text-xs text-zinc-400">Vol {etf.volume24h?.toLocaleString() ?? "—"}</span>
+              </div>
+              <SourceStatus source={etf.source} asOf={etf.asOf} />
+            </article>
+          ))}
+        </div>
       </div>
-      <a href="https://www.ishares.com/us/products/333011/ishares-bitcoin-trust-etf" target="_blank" rel="noopener noreferrer" className="text-sm underline text-amber-300">
-        {id ? "Laporan resmi IBIT / BlackRock" : "Official IBIT / BlackRock disclosures"}
-      </a>
     </div>
   );
 }

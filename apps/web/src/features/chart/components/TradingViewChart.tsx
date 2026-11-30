@@ -22,13 +22,14 @@ import {
 import { useMarketStore } from "@/stores/marketStore";
 import { toLocalChartTime } from "@/utils/formatters";
 import { DataState } from "@/components/ui/data-state";
+import { LoadingStatus } from "@/components/ui/skeleton";
+import { ChartSkeleton } from "./ChartSkeleton";
 import { OhlcLegend, type OhlcData, type OhlcLegendHandle } from "./OhlcLegend";
 import {
   calculateEMAWithState,
   stepIncrementalEMA,
   type EmaIncrementalState,
 } from "../utils/indicators";
-import { RefreshCw } from "lucide-react";
 import { useTranslation } from "@/features/i18n";
 import {
   CHART_COLORS,
@@ -863,15 +864,14 @@ export function TradingViewChart({ symbol, className, terminalTheme = false }: T
 
       {/* Non-blocking background sync / older history indicator */}
       {(isLoadingOlder || (isFetching && isPlaceholderData)) && (
-        <div className="absolute top-3 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 px-3 py-1 rounded-full bg-zinc-900/90 border border-amber-500/40 text-[11px] font-mono font-semibold text-amber-400 backdrop-blur-md shadow-lg pointer-events-none animate-pulse">
-          <RefreshCw size={12} className="animate-spin" />
-          <span>{dict.chart.loadingOlder}</span>
+        <div className="absolute top-2.5 left-1/2 -translate-x-1/2 z-20 px-2.5 py-1 rounded bg-[#14161c]/95 border border-amber-500/40 backdrop-blur-md shadow-lg pointer-events-none">
+          <LoadingStatus label={dict.chart.loadingOlder} />
         </div>
       )}
 
       {showBlockingLoader ? (
-        <div className="absolute inset-0 z-10 bg-[#2a2839]">
-          <DataState loading />
+        <div className="absolute inset-0 z-10 bg-[#14161c]">
+          <ChartSkeleton />
         </div>
       ) : !hasCandles ? (
         <div className="chart-empty-state" role="status">

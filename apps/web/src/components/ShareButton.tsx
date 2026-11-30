@@ -123,17 +123,17 @@ export function ShareButton({
     {
       name: "WhatsApp",
       href: `https://wa.me/?text=${encodedCombined}`,
-      accent: "hover:text-[#3fdf97]",
+      accent: "hover:text-emerald-400",
     },
     {
       name: "Telegram",
       href: `https://t.me/share/url?url=${encodedUrl}&text=${encodedText}`,
-      accent: "hover:text-[#38bdf8]",
+      accent: "hover:text-cyan-400",
     },
     {
       name: "X / Twitter",
       href: `https://twitter.com/intent/tweet?url=${encodedUrl}&text=${encodedText}`,
-      accent: "hover:text-[#f4c41b]",
+      accent: "hover:text-amber-400",
     },
     {
       name: "Facebook",
@@ -160,7 +160,7 @@ export function ShareButton({
         className={
           variant === "hero"
             ? "secondary-action"
-            : "inline-flex items-center justify-center gap-1.5 min-h-[36px] px-3 py-1.5 border border-[#757e8a] bg-[#3c3f5f] text-[#c3e6eb] font-mono text-sm leading-none shadow-[2px_2px_0_#211f30] transition-colors hover:bg-[#484d6e] hover:border-[#f4c41b]"
+            : "inline-flex items-center justify-center gap-1.5 min-h-[34px] px-3 py-1.5 rounded-md border border-slate-600 bg-slate-800 text-slate-200 font-mono text-xs font-semibold leading-none transition-colors hover:bg-slate-700 hover:border-amber-400 hover:text-amber-400"
         }
       >
         <Share2 className="size-4 shrink-0" aria-hidden="true" />
@@ -173,11 +173,11 @@ export function ShareButton({
           role="menu"
           aria-label={isId ? "Opsi bagikan" : "Share options"}
           className={clsx(
-            "ui-pop-in absolute top-[calc(100%+0.5rem)] z-[120] w-60 border-2 border-[#757e8a] bg-[#2a2839] p-1.5 font-mono text-sm text-[#c3e6eb] shadow-[5px_5px_0_#1b1926]",
+            "ui-pop-in absolute top-[calc(100%+0.5rem)] z-[120] w-60 rounded-lg border border-slate-600 bg-slate-900 p-1.5 font-mono text-xs text-slate-200 shadow-2xl",
             variant === "hero" ? "left-0 sm:left-auto sm:right-0" : "right-0"
           )}
         >
-          <div className="border-b border-[#55607e] px-2.5 py-2 text-[11px] uppercase tracking-wider text-[#94a3b8]">
+          <div className="border-b border-slate-700 px-2.5 py-2 text-[11px] uppercase tracking-wider text-slate-400">
             {symbol
               ? `${isId ? "Bagikan" : "Share"} ${symbol}`
               : isId
@@ -189,11 +189,11 @@ export function ShareButton({
             type="button"
             role="menuitem"
             onClick={handleCopy}
-            className="flex w-full items-center justify-between gap-2 px-2.5 py-2.5 text-left text-xs text-[#c3e6eb] transition-colors hover:bg-[#3c3f5f] hover:text-[#f4c41b]"
+            className="flex w-full items-center justify-between gap-2 rounded px-2.5 py-2 text-left text-xs text-slate-200 transition-colors hover:bg-slate-800 hover:text-amber-400"
           >
             <span className="flex items-center gap-2">
               {copied ? (
-                <Check className="size-3.5 text-[#3fdf97]" aria-hidden="true" />
+                <Check className="size-3.5 text-emerald-400" aria-hidden="true" />
               ) : (
                 <Copy className="size-3.5" aria-hidden="true" />
               )}
@@ -214,7 +214,7 @@ export function ShareButton({
               type="button"
               role="menuitem"
               onClick={handleNativeShare}
-              className="flex w-full items-center justify-between gap-2 px-2.5 py-2.5 text-left text-xs text-[#f4c41b] transition-colors hover:bg-[#3c3f5f]"
+              className="flex w-full items-center justify-between gap-2 rounded px-2.5 py-2 text-left text-xs text-amber-400 transition-colors hover:bg-slate-800"
             >
               <span className="flex items-center gap-2">
                 <Share2 className="size-3.5" aria-hidden="true" />
@@ -223,7 +223,7 @@ export function ShareButton({
             </button>
           )}
 
-          <div className="my-1 border-t border-[#55607e]/70" />
+          <div className="my-1 border-t border-slate-700" />
 
           {channels.map((channel) => (
             <a
@@ -234,7 +234,7 @@ export function ShareButton({
               rel="noopener noreferrer"
               onClick={() => setOpen(false)}
               className={clsx(
-                "flex w-full items-center justify-between gap-2 px-2.5 py-2 text-xs text-[#c3e6eb] transition-colors hover:bg-[#3c3f5f]",
+                "flex w-full items-center justify-between gap-2 rounded px-2.5 py-2 text-xs text-slate-200 transition-colors hover:bg-slate-800",
                 channel.accent
               )}
             >

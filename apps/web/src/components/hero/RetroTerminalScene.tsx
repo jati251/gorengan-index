@@ -24,12 +24,12 @@ interface Face {
 }
 
 const PALETTE = {
-  yellow: ["#ffe055", "#f4c41b", "#c6960c"],
-  lime: ["#dff396", "#c8df79", "#94ab48"],
-  pink: ["#ff85bc", "#eb619f", "#b63874"],
-  mint: ["#6cf3b7", "#3fdf97", "#21a96c"],
-  teal: ["#4cc6cc", "#26a6ac", "#17767b"],
-  cream: ["#e4f7fa", "#c3e6eb", "#89b2ba"],
+  yellow: ["#ffd466", "#ffb82e", "#b8740e"],
+  lime: ["#ff9f68", "#f26e2e", "#a13e14"],
+  pink: ["#ff8aa4", "#ff5478", "#b32446"],
+  mint: ["#7cfac4", "#2ef2a2", "#129c64"],
+  teal: ["#7cf5ea", "#2ee6d6", "#118a82"],
+  cream: ["#fcfaf5", "#ede7dc", "#939bb8"],
 } as const;
 
 type Shade = keyof typeof PALETTE;
@@ -306,8 +306,8 @@ export default function RetroTerminalScene() {
     };
 
     const resize = () => {
-      const nextW = Math.max(1, Math.round(mount.clientWidth * 0.7));
-      const nextH = Math.max(1, Math.round(mount.clientHeight * 0.7));
+      const nextW = Math.max(1, Math.round(mount.clientWidth * 0.55));
+      const nextH = Math.max(1, Math.round(mount.clientHeight * 0.55));
       if (nextW === width && nextH === height) return;
       width = nextW;
       height = nextH;

@@ -20,6 +20,7 @@ import { useCryptoIntelQuery } from "../api/useCryptoIntelQuery";
 import { marketSignals, positionPlan, computeCryptoIntelComposite, type RiskInput } from "../utils/cryptoSignals";
 import { useWhaleRadarQuery } from "@/features/whale/api/useWhaleRadarQuery";
 import { TimeframeSelector } from "@/features/chart/components/TimeframeSelector";
+import { PanelSkeleton } from "@/components/ui/skeleton";
 import { useTranslation } from "@/features/i18n";
 import { useMarketStore } from "@/stores/marketStore";
 
@@ -86,17 +87,17 @@ function CryptoIntelWorkspace() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-2.5">
       {/* Main Intel Panel */}
       <section className="desk-panel">
         <div className="desk-panel-head flex-wrap gap-2">
-          <div>
-            <span className="desk-eyebrow">{symbol} · {timeframe}</span>
-            <h2>{t("Intel Kuantitatif & Aliran Pasar Crypto", "Crypto Quantitative Intel & Market Flow")}</h2>
+          <div className="flex items-center gap-2 min-w-0">
+            <h2>{t("Crypto Intel & Order Flow", "Crypto Intel & Order Flow")}</h2>
+            <span className="text-xs font-mono text-amber-300 bg-[#2a2839] border border-[#757e8a] px-1.5 py-0.5 shrink-0">{symbol} · {timeframe}</span>
           </div>
           <button
             type="button"
-            className="desk-button inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+            className="desk-button inline-flex items-center gap-1.5 cursor-pointer shrink-0 text-xs"
             disabled={flow.isFetching || history.isFetching}
             onClick={() => {
               void flow.refetch();
@@ -104,86 +105,82 @@ function CryptoIntelWorkspace() {
             }}
           >
             <RefreshCw size={13} className={flow.isFetching ? "desk-spin" : ""} />
-            <span>{t("Perbarui data", "Refresh data")}</span>
+            <span>{t("Perbarui", "Refresh")}</span>
           </button>
         </div>
 
         <div className="analysis-toolbar">
           <TimeframeSelector />
-          <span>Binance Spot & Perps · {t("polling otomatis 20 detik", "20-second live polling")}</span>
+          <span className="text-xs">Binance Spot & Perps · 20s</span>
         </div>
 
         <div className="intel-body">
-          {!composite && <p className="text-sm text-zinc-400" role="status">{t("Skor gabungan ditahan sampai candle, transaksi, order book, dan derivatif tersedia dan masih segar.", "Composite score withheld until candles, trades, order book and derivatives are available and fresh.")}</p>}
-          {/* Hero Composite Score Banner */}
+          {flow.isPending && !composite ? (
+            <PanelSkeleton
+              cards={4}
+              rows={3}
+              label={t("Mengambil data live aliran pasar Binance…", "Acquiring live Binance market flow…")}
+              className="border-0 shadow-none p-0 bg-transparent"
+            />
+          ) : !composite ? (
+            <p className="text-xs text-zinc-400" role="status">{t("Skor gabungan ditahan sampai candle, transaksi, order book, dan derivatif tersedia dan masih segar.", "Composite score withheld until candles, trades, order book and derivatives are available and fresh.")}</p>
+          ) : null}
+          {/* Compact Hero Composite Score Banner */}
           {composite && (
-            <div className="p-4 md:p-5 rounded-2xl bg-gradient-to-br from-zinc-900/90 via-zinc-900/70 to-zinc-950 border border-zinc-800 shadow-lg space-y-3">
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-zinc-800/80 pb-3">
-                <div className="flex items-center gap-3">
-                  <div className="flex items-center justify-center w-12 h-12 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-400 font-mono font-bold text-lg">
+            <div className="p-2.5 sm:p-3 bg-[#2a2839] border border-[#757e8a] space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#757e8a]/50">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="flex items-center justify-center w-10 h-10 bg-amber-500/15 border border-amber-400/50 text-amber-300 font-mono font-bold text-lg shrink-0">
                     {composite.compositeScore}
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
-                      {t("Skor Konfluensi Heuristik", "Heuristic Confluence Score")}
+                      {t("Konfluensi Heuristik", "Heuristic Confluence")}
                     </div>
-                    <div className="flex items-center gap-2 mt-0.5">
-                      <span className="text-sm font-bold text-zinc-100 font-mono">
-                        {composite.regimeLabel}
-                      </span>
-                      <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-                        {t("Win rate belum terukur", "Win rate not measured")}
-                      </span>
+                    <div className="text-sm font-bold text-zinc-100 font-mono truncate">
+                      {composite.regimeLabel}
                     </div>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 self-stretch sm:self-auto justify-between sm:justify-end">
-                  <span className="text-xs text-zinc-400 font-medium">
-                    {t("Rekomendasi Aksi:", "Execution Stance:")}
-                  </span>
-                  <span className="px-2.5 py-1 rounded-lg bg-zinc-800 text-zinc-200 border border-zinc-700 font-mono text-xs font-semibold">
-                    {composite.executionPlan.stanceLabel}
-                  </span>
-                </div>
+                <span className="px-2 py-1 bg-[#3c3f5f] text-amber-200 border border-[#757e8a] font-mono text-xs font-semibold">
+                  {composite.executionPlan.stanceLabel}
+                </span>
               </div>
 
-              <p className="text-xs text-zinc-300 leading-relaxed font-sans">
+              <p className="text-xs text-zinc-300 leading-snug font-sans">
                 {composite.actionableThesis}
               </p>
             </div>
           )}
 
-          {/* 4-Pillar Quantitative Factor Cards */}
+          {/* 4-Pillar Quantitative Factor Cards (2x2 on mobile, 4-col on lg) */}
           {composite && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
               {/* Pillar 1: Technical & Momentum */}
-              <div className="p-3.5 rounded-xl bg-zinc-900/60 border border-zinc-800/80 space-y-2">
-                <div className="flex justify-between items-center text-xs">
-                  <span className="font-semibold text-zinc-300 inline-flex items-center gap-1.5 font-mono">
-                    <Activity size={14} className="text-blue-400" />
-                    <span>{t("Teknikal", "Technical")}</span>
+              <div className="p-2.5 bg-[#2a2839] border border-[#757e8a] space-y-1.5 min-w-0">
+                <div className="flex justify-between items-center text-xs gap-1">
+                  <span className="font-semibold text-zinc-200 inline-flex items-center gap-1 font-mono truncate">
+                    <Activity size={13} className="text-blue-400 shrink-0" />
+                    <span className="truncate">{t("Teknikal", "Tech")}</span>
                   </span>
-                  <span className="font-mono text-xs font-bold text-blue-400">
+                  <span className="font-mono text-xs font-bold text-blue-300 shrink-0">
                     {composite.factors.technicalScore}/25
                   </span>
                 </div>
-                <div className="w-full h-1.5 rounded-full bg-zinc-800 overflow-hidden">
-                  <div
-                    className="h-full bg-blue-500 rounded-full"
-                    style={{ width: `${(composite.factors.technicalScore / 25) * 100}%` }}
-                  />
+                <div className="w-full h-1 bg-zinc-800 overflow-hidden">
+                  <div className="h-full bg-blue-400" style={{ width: `${(composite.factors.technicalScore / 25) * 100}%` }} />
                 </div>
-                <div className="text-[11px] text-zinc-400 space-y-1 font-mono">
-                  <div className="flex justify-between">
+                <div className="text-[11px] text-zinc-400 space-y-0.5 font-mono">
+                  <div className="flex justify-between gap-1">
                     <span>{t("Tren", "Trend")}</span>
-                    <span className="font-bold text-zinc-200 uppercase">{signals?.trend ?? "—"}</span>
+                    <span className="font-bold text-zinc-200 uppercase truncate">{signals?.trend ?? "—"}</span>
                   </div>
-                  <div className="flex justify-between">
+                  <div className="flex justify-between gap-1">
                     <span>RVOL</span>
                     <span className="text-zinc-200">{number(signals?.relativeVolume)}×</span>
                   </div>
-                  <div className="flex justify-between">
+                  <div className="flex justify-between gap-1">
                     <span>RSI 14</span>
                     <span className="text-zinc-200">{number(signals?.rsi)}</span>
                   </div>
@@ -191,36 +188,33 @@ function CryptoIntelWorkspace() {
               </div>
 
               {/* Pillar 2: Order Flow & CVD */}
-              <div className="p-3.5 rounded-xl bg-zinc-900/60 border border-zinc-800/80 space-y-2">
-                <div className="flex justify-between items-center text-xs">
-                  <span className="font-semibold text-zinc-300 inline-flex items-center gap-1.5 font-mono">
-                    <Flame size={14} className="text-emerald-400" />
-                    <span>Order Flow</span>
+              <div className="p-2.5 bg-[#2a2839] border border-[#757e8a] space-y-1.5 min-w-0">
+                <div className="flex justify-between items-center text-xs gap-1">
+                  <span className="font-semibold text-zinc-200 inline-flex items-center gap-1 font-mono truncate">
+                    <Flame size={13} className="text-emerald-400 shrink-0" />
+                    <span className="truncate">Flow</span>
                   </span>
-                  <span className="font-mono text-xs font-bold text-emerald-400">
+                  <span className="font-mono text-xs font-bold text-emerald-300 shrink-0">
                     {composite.factors.orderFlowScore}/25
                   </span>
                 </div>
-                <div className="w-full h-1.5 rounded-full bg-zinc-800 overflow-hidden">
-                  <div
-                    className="h-full bg-emerald-500 rounded-full"
-                    style={{ width: `${(composite.factors.orderFlowScore / 25) * 100}%` }}
-                  />
+                <div className="w-full h-1 bg-zinc-800 overflow-hidden">
+                  <div className="h-full bg-emerald-400" style={{ width: `${(composite.factors.orderFlowScore / 25) * 100}%` }} />
                 </div>
-                <div className="text-[11px] text-zinc-400 space-y-1 font-mono">
-                  <div className="flex justify-between">
-                    <span>Taker Buy</span>
-                    <span className="font-bold text-emerald-400">{number(trades?.buyRatio)}%</span>
+                <div className="text-[11px] text-zinc-400 space-y-0.5 font-mono">
+                  <div className="flex justify-between gap-1">
+                    <span>Buy%</span>
+                    <span className="font-bold text-emerald-300">{number(trades?.buyRatio)}%</span>
                   </div>
-                  <div className="flex justify-between">
-                    <span>CVD Delta</span>
-                    <span className={trades && trades.cvd >= 0 ? "text-emerald-400" : "text-rose-400"}>
+                  <div className="flex justify-between gap-1">
+                    <span>CVD</span>
+                    <span className={`truncate ${trades && trades.cvd >= 0 ? "text-emerald-300" : "text-rose-300"}`}>
                       {trades ? (trades.cvd >= 0 ? "+$" : "-$") + Math.abs(Math.round(trades.cvd)).toLocaleString() : "—"}
                     </span>
                   </div>
-                  <div className="flex justify-between">
-                    <span>Whale Net</span>
-                    <span className={trades && trades.whaleNetValue >= 0 ? "text-emerald-400" : "text-rose-400"}>
+                  <div className="flex justify-between gap-1">
+                    <span>Whale</span>
+                    <span className={`truncate ${trades && trades.whaleNetValue >= 0 ? "text-emerald-300" : "text-rose-300"}`}>
                       {trades ? (trades.whaleNetValue >= 0 ? "+$" : "-$") + Math.abs(Math.round(trades.whaleNetValue)).toLocaleString() : "—"}
                     </span>
                   </div>
@@ -228,180 +222,158 @@ function CryptoIntelWorkspace() {
               </div>
 
               {/* Pillar 3: Order Book Microstructure */}
-              <div className="p-3.5 rounded-xl bg-zinc-900/60 border border-zinc-800/80 space-y-2">
-                <div className="flex justify-between items-center text-xs">
-                  <span className="font-semibold text-zinc-300 inline-flex items-center gap-1.5 font-mono">
-                    <Layers size={14} className="text-purple-400" />
-                    <span>{t("Buku Order", "Order Book")}</span>
+              <div className="p-2.5 bg-[#2a2839] border border-[#757e8a] space-y-1.5 min-w-0">
+                <div className="flex justify-between items-center text-xs gap-1">
+                  <span className="font-semibold text-zinc-200 inline-flex items-center gap-1 font-mono truncate">
+                    <Layers size={13} className="text-purple-400 shrink-0" />
+                    <span className="truncate">Book</span>
                   </span>
-                  <span className="font-mono text-xs font-bold text-purple-400">
+                  <span className="font-mono text-xs font-bold text-purple-300 shrink-0">
                     {composite.factors.microstructureScore}/25
                   </span>
                 </div>
-                <div className="w-full h-1.5 rounded-full bg-zinc-800 overflow-hidden">
-                  <div
-                    className="h-full bg-purple-500 rounded-full"
-                    style={{ width: `${(composite.factors.microstructureScore / 25) * 100}%` }}
-                  />
+                <div className="w-full h-1 bg-zinc-800 overflow-hidden">
+                  <div className="h-full bg-purple-400" style={{ width: `${(composite.factors.microstructureScore / 25) * 100}%` }} />
                 </div>
-                <div className="text-[11px] text-zinc-400 space-y-1 font-mono">
-                  <div className="flex justify-between">
-                    <span>20-L Imbalance</span>
-                    <span className={depth && depth.imbalance >= 0 ? "text-emerald-400" : "text-rose-400"}>
+                <div className="text-[11px] text-zinc-400 space-y-0.5 font-mono">
+                  <div className="flex justify-between gap-1">
+                    <span>20L</span>
+                    <span className={depth && depth.imbalance >= 0 ? "text-emerald-300" : "text-rose-300"}>
                       {depth ? (depth.imbalance >= 0 ? "+" : "") + depth.imbalance.toFixed(1) + "%" : "—"}
                     </span>
                   </div>
-                  <div className="flex justify-between">
-                    <span>Top-5 Imbalance</span>
-                    <span className={depth && depth.top5Imbalance >= 0 ? "text-emerald-400" : "text-rose-400"}>
+                  <div className="flex justify-between gap-1">
+                    <span>Top5</span>
+                    <span className={depth && depth.top5Imbalance >= 0 ? "text-emerald-300" : "text-rose-300"}>
                       {depth ? (depth.top5Imbalance >= 0 ? "+" : "") + depth.top5Imbalance.toFixed(1) + "%" : "—"}
                     </span>
                   </div>
-                  <div className="flex justify-between">
-                    <span>Spread Spot</span>
+                  <div className="flex justify-between gap-1">
+                    <span>Sprd</span>
                     <span className="text-zinc-200">{number(depth?.spreadPercent, 4)}%</span>
                   </div>
                 </div>
               </div>
 
               {/* Pillar 4: Derivatives & Squeeze Matrix */}
-              <div className="p-3.5 rounded-xl bg-zinc-900/60 border border-zinc-800/80 space-y-2">
-                <div className="flex justify-between items-center text-xs">
-                  <span className="font-semibold text-zinc-300 inline-flex items-center gap-1.5 font-mono">
-                    <Zap size={14} className="text-amber-400" />
-                    <span>{t("Derivatif & OI", "Derivatives & OI")}</span>
+              <div className="p-2.5 bg-[#2a2839] border border-[#757e8a] space-y-1.5 min-w-0">
+                <div className="flex justify-between items-center text-xs gap-1">
+                  <span className="font-semibold text-zinc-200 inline-flex items-center gap-1 font-mono truncate">
+                    <Zap size={13} className="text-amber-400 shrink-0" />
+                    <span className="truncate">{t("Derivatif", "Perps")}</span>
                   </span>
-                  <span className="font-mono text-xs font-bold text-amber-400">
+                  <span className="font-mono text-xs font-bold text-amber-300 shrink-0">
                     {composite.factors.derivativesScore}/25
                   </span>
                 </div>
-                <div className="w-full h-1.5 rounded-full bg-zinc-800 overflow-hidden">
-                  <div
-                    className="h-full bg-amber-500 rounded-full"
-                    style={{ width: `${(composite.factors.derivativesScore / 25) * 100}%` }}
-                  />
+                <div className="w-full h-1 bg-zinc-800 overflow-hidden">
+                  <div className="h-full bg-amber-400" style={{ width: `${(composite.factors.derivativesScore / 25) * 100}%` }} />
                 </div>
-                <div className="text-[11px] text-zinc-400 space-y-1 font-mono">
-                  <div className="flex justify-between">
-                    <span>Funding 8j</span>
+                <div className="text-[11px] text-zinc-400 space-y-0.5 font-mono">
+                  <div className="flex justify-between gap-1">
+                    <span>Fund 8h</span>
                     <span className="text-zinc-200">{number(funding?.fundingPercent, 4)}%</span>
                   </div>
-                  <div className="flex justify-between">
-                    <span>Annualized</span>
-                    <span className="text-zinc-200">{t("Interval belum diverifikasi", "Interval unverified")}</span>
+                  <div className="flex justify-between gap-1">
+                    <span>OI</span>
+                    <span className="text-zinc-200 truncate">{number(interest?.quantity, 0)}</span>
                   </div>
-                  <div className="flex justify-between">
-                    <span>Open Interest</span>
-                    <span className="text-zinc-200">{number(interest?.quantity, 0)}</span>
+                  <div className="flex justify-between gap-1">
+                    <span>ATR</span>
+                    <span className="text-zinc-200">{number(signals?.atrPercent, 2)}%</span>
                   </div>
                 </div>
               </div>
             </div>
           )}
 
-          {/* Insider & Informed Flow Anomaly Radar */}
+          {/* Compact Public Trade Anomaly Radar */}
           {composite && (
-            <div className="p-4 md:p-5 rounded-2xl bg-zinc-900/60 border border-zinc-800/80 space-y-3">
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-zinc-800/70 pb-3">
-                <div className="flex items-center gap-2.5">
-                  <div className="p-2 rounded-xl bg-purple-500/10 border border-purple-500/20 text-purple-400">
-                    <Eye size={18} />
-                  </div>
-                  <div>
-                    <h4 className="text-sm font-bold text-zinc-100 flex items-center gap-2">
-                      <span>{t("Radar Anomali Transaksi Publik", "Public Trade Anomaly Radar")}</span>
-                      <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full border ${composite.informedFlow.badgeColor}`}>
-                        {composite.informedFlow.typeLabel}
-                      </span>
-                    </h4>
-                    <p className="text-xs text-zinc-400 mt-0.5">
-                      {t("Menandai ketimpangan sampel transaksi dan order book; identitas, niat pelaku, serta kaitan dengan berita tidak diketahui.", "Flags trade-sample and book imbalances; trader identity, intent and links to news are unknown.")}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-mono text-zinc-400">{t("Skor Anomali:", "Anomaly Score:")}</span>
-                  <span className="text-base font-bold font-mono text-purple-400 bg-purple-500/10 px-2.5 py-0.5 rounded-lg border border-purple-500/20">
-                    {composite.informedFlow.anomalyScore} / 100
+            <div className="p-2.5 sm:p-3 bg-[#2a2839] border border-[#757e8a] space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#757e8a]/50">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Eye size={15} className="text-purple-400 shrink-0" />
+                  <h4 className="text-xs sm:text-sm font-bold text-zinc-100 truncate">
+                    {t("Radar Anomali Transaksi", "Trade Anomaly Radar")}
+                  </h4>
+                  <span className={`text-[10px] font-mono font-bold px-1.5 py-0.5 border shrink-0 ${composite.informedFlow.badgeColor}`}>
+                    {composite.informedFlow.typeLabel}
                   </span>
                 </div>
+                <span className="text-xs font-bold font-mono text-purple-300 bg-purple-500/15 px-2 py-0.5 border border-purple-500/30">
+                  {composite.informedFlow.anomalyScore}/100
+                </span>
               </div>
 
-              {/* 3 Detection Indicator Badges */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
-                <div className="p-2.5 rounded-xl bg-zinc-950/60 border border-zinc-800/60 text-xs font-mono space-y-1">
-                  <span className="text-zinc-500 block">{t("Mega-Taker Bursts (≥$100k)", "Mega-Taker Bursts (≥$100k)")}</span>
-                  <div className="flex justify-between items-center">
-                    <span className="font-bold text-zinc-200">{composite.informedFlow.megaTakerCount} {t("transaksi", "trades")}</span>
-                    <span className={composite.informedFlow.megaTakerNetVolume >= 0 ? "text-emerald-400 font-semibold" : "text-rose-400 font-semibold"}>
-                      {composite.informedFlow.megaTakerNetVolume >= 0 ? "+$" : "-$"}{Math.abs(Math.round(composite.informedFlow.megaTakerNetVolume)).toLocaleString()}
-                    </span>
+              <div className="grid grid-cols-3 gap-1.5 text-xs font-mono">
+                <div className="p-1.5 sm:p-2 bg-[#3c3f5f]/50 border border-[#757e8a]/60 min-w-0">
+                  <span className="text-[10px] text-zinc-400 block truncate">Mega ≥$100k</span>
+                  <div className="font-bold text-zinc-100 truncate">{composite.informedFlow.megaTakerCount} tx</div>
+                  <div className={`text-[11px] truncate ${composite.informedFlow.megaTakerNetVolume >= 0 ? "text-emerald-300" : "text-rose-300"}`}>
+                    {composite.informedFlow.megaTakerNetVolume >= 0 ? "+$" : "-$"}{Math.abs(Math.round(composite.informedFlow.megaTakerNetVolume)).toLocaleString()}
                   </div>
                 </div>
 
-                <div className="p-2.5 rounded-xl bg-zinc-950/60 border border-zinc-800/60 text-xs font-mono space-y-1">
-                  <span className="text-zinc-500 block">{t("Divergensi CVD", "CVD Divergence")}</span>
-                  <div className="flex justify-between items-center">
-                    <span className="font-bold text-zinc-200">{composite.informedFlow.cvdDivergence ? t("AKTIF", "ACTIVE") : t("NETRAL", "NEUTRAL")}</span>
-                    <span className={composite.informedFlow.cvdDivergence ? "text-emerald-400 text-[11px]" : "text-zinc-500 text-[11px]"}>
-                      {composite.informedFlow.cvdDivergence ? t("Akumulasi Taker", "Taker Accumulation") : t("Sesuai Tren", "In-Line")}
-                    </span>
+                <div className="p-1.5 sm:p-2 bg-[#3c3f5f]/50 border border-[#757e8a]/60 min-w-0">
+                  <span className="text-[10px] text-zinc-400 block truncate">CVD Div</span>
+                  <div className="font-bold text-zinc-100 truncate">{composite.informedFlow.cvdDivergence ? t("AKTIF", "ACTIVE") : t("NETRAL", "NEUTRAL")}</div>
+                  <div className={`text-[11px] truncate ${composite.informedFlow.cvdDivergence ? "text-emerald-300" : "text-zinc-400"}`}>
+                    {composite.informedFlow.cvdDivergence ? t("Akumulasi", "Accum.") : t("Normal", "In-Line")}
                   </div>
                 </div>
 
-                <div className="p-2.5 rounded-xl bg-zinc-950/60 border border-zinc-800/60 text-xs font-mono space-y-1">
-                  <span className="text-zinc-500 block">{t("Kompresi Volatilitas (Pre-Breakout)", "Pre-Breakout Volatility Squeeze")}</span>
-                  <div className="flex justify-between items-center">
-                    <span className="font-bold text-zinc-200">{composite.informedFlow.compressionActive ? t("TERKOMPRESI", "COMPRESSED") : t("NORMAL", "EXPANDED")}</span>
-                    <span className="text-zinc-400 text-[11px]">
-                      ATR {number(signals?.atrPercent, 2)}%
-                    </span>
-                  </div>
+                <div className="p-1.5 sm:p-2 bg-[#3c3f5f]/50 border border-[#757e8a]/60 min-w-0">
+                  <span className="text-[10px] text-zinc-400 block truncate">Vol Squeeze</span>
+                  <div className="font-bold text-zinc-100 truncate">{composite.informedFlow.compressionActive ? t("KOMPRESI", "SQUEEZE") : "NORMAL"}</div>
+                  <div className="text-[11px] text-zinc-400 truncate">ATR {number(signals?.atrPercent, 2)}%</div>
                 </div>
               </div>
 
-              {/* Research Explanation & Actionable Guidance */}
-              <div className="p-3 rounded-xl bg-zinc-950/40 border border-zinc-800/60 space-y-1.5 text-xs">
-                <p className="text-zinc-300 leading-relaxed font-sans">
-                  {composite.informedFlow.explanation}
-                </p>
-                <p className="text-emerald-400 font-medium font-sans border-t border-zinc-800/60 pt-1.5">
-                  💡 {composite.informedFlow.actionableGuidance}
-                </p>
-              </div>
+              <p className="text-xs text-emerald-300 font-sans">
+                {composite.informedFlow.actionableGuidance}
+              </p>
             </div>
           )}
 
           {/* Macro Confluence Spotlight (When BTC is selected) */}
           {isBtc && whaleRadar.data && whaleRadar.data.etfSummary.ibit.btcHeld !== null && (
-            <div className="p-4 rounded-xl bg-amber-500/5 border border-amber-500/20 space-y-2">
-              <div className="flex items-center justify-between text-xs">
+            <div className="p-3 bg-[#2a2839] border border-amber-500/40 space-y-2">
+              <div className="flex items-center justify-between gap-2 text-xs">
                 <span className="font-semibold text-amber-400 inline-flex items-center gap-1.5 font-mono">
-                  <Landmark size={15} />
-                  <span>{t("Konfluensi Makro & ETF Institusional", "Macro Confluence & Institutional ETF Radar")}</span>
+                  <Landmark size={14} />
+                  <span>{t("Konfluensi Makro & ETF BlackRock (IBIT)", "Macro Confluence & BlackRock IBIT ETF")}</span>
                 </span>
                 <span className="text-[11px] font-mono text-zinc-400">
-                  {whaleRadar.data.etfSummary.institutionalSignal}
+                  {whaleRadar.data.etfSummary.holdingsAsOf ?? "—"}
                 </span>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1 text-xs font-mono">
-                <div>
-                  <span className="text-zinc-500">{t("Cadangan BlackRock (IBIT)", "BlackRock Reserves (IBIT)")}</span>
-                  <div className="font-bold text-zinc-200">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs font-mono">
+                <div className="p-2 bg-[#3c3f5f]/50 border border-[#757e8a]/60">
+                  <span className="text-zinc-400 block">{t("Cadangan BlackRock (IBIT)", "BlackRock Reserves (IBIT)")}</span>
+                  <div className="font-bold text-amber-300 text-sm">
                     {number(whaleRadar.data.etfSummary.ibit.btcHeld)} BTC
                   </div>
                 </div>
-                <div>
-                  <span className="text-zinc-500">{t("Net Flow 5 Hari ETF AS", "US ETF 5-Day Net Flow")}</span>
-                  <div className={`font-bold ${(whaleRadar.data.etfSummary.fiveDayNetFlowUsd ?? 0) >= 0 ? "text-emerald-400" : "text-rose-400"}`}>
-                    {t("Belum tersedia", "Unavailable")}
+                <div className="p-2 bg-[#3c3f5f]/50 border border-[#757e8a]/60">
+                  <span className="text-zinc-400 block">{t("Net Flow 5 Hari IBIT", "IBIT 5-Day Net Flow")}</span>
+                  <div className={`font-bold text-sm ${
+                    whaleRadar.data.etfSummary.fiveDayNetFlowUsd === null
+                      ? "text-zinc-400"
+                      : whaleRadar.data.etfSummary.fiveDayNetFlowUsd >= 0
+                        ? "text-emerald-300"
+                        : "text-rose-300"
+                  }`}>
+                    {whaleRadar.data.etfSummary.fiveDayNetFlowUsd !== null
+                      ? `${whaleRadar.data.etfSummary.fiveDayNetFlowUsd > 0 ? "+" : "-"}$${Math.abs(Math.round(whaleRadar.data.etfSummary.fiveDayNetFlowUsd)).toLocaleString()}`
+                      : t("Belum tersedia", "Unavailable")}
                   </div>
                 </div>
-                <div>
-                  <span className="text-zinc-500">{t("Skor Akumulasi Paus", "Whale Accumulation Score")}</span>
-                  <div className="font-bold text-cyan-400">
-                    {t("Belum tersedia", "Unavailable")}
+                <div className="p-2 bg-[#3c3f5f]/50 border border-[#757e8a]/60">
+                  <span className="text-zinc-400 block">{t("Harga IBIT", "IBIT Market Price")}</span>
+                  <div className="font-bold text-cyan-300 text-sm">
+                    {whaleRadar.data.etfSummary.ibit.price !== null
+                      ? `$${number(whaleRadar.data.etfSummary.ibit.price)}`
+                      : "—"}
                   </div>
                 </div>
               </div>

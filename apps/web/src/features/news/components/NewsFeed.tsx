@@ -61,7 +61,7 @@ function NewsItem({ article }: { article: NewsArticle }) {
       href={article.link}
       target="_blank"
       rel="noopener noreferrer"
-      className="group flex flex-col gap-1.5 px-3 py-2.5 hover:bg-white/[0.035] transition-colors cursor-pointer border-b border-white/[0.04] last:border-b-0 ui-fade-in"
+      className="group flex flex-col gap-1 px-2.5 py-2 bg-[#3c3f5f] hover:bg-[#484d6e]/70 transition-colors cursor-pointer border-b border-white/[0.06] ui-fade-in"
     >
       {/* Header: Source + Time + Impact */}
       <div className="flex items-center justify-between gap-2">
@@ -151,15 +151,17 @@ export function NewsFeed() {
       </div>
 
       {/* Feed Content — scrollable & bounded */}
-      <div className="flex-1 overflow-y-auto min-h-0">
+      <div className="flex-1 overflow-y-auto min-h-0 overscroll-contain">
         {isLoading ? (
           <NewsFeedSkeleton />
         ) : !articles?.length ? (
           <DataState error={isError} onRetry={() => refetch()} />
         ) : (
-          articles.map((article) => (
-            <NewsItem key={article.id} article={article} />
-          ))
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-px bg-white/[0.06]">
+            {articles.map((article) => (
+              <NewsItem key={article.id} article={article} />
+            ))}
+          </div>
         )}
       </div>
     </div>

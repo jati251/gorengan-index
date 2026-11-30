@@ -51,8 +51,15 @@ export async function getRadar(): Promise<WhaleRadarData> {
     price: quotes[i].data?.price ?? null, change24h: quotes[i].data?.change24h ?? null,
     changePercent24h: quotes[i].data?.changePercent24h ?? null, volume24h: quotes[i].data?.volume24h ?? null,
     btcHeld: null, aumUsd: null, asOf: quotes[i].data?.asOf ?? null, source: sourceState(quotes[i]) }));
-  allEtfs[0].btcHeld = holdings.data?.btcHeld ?? null;
-  allEtfs[0].aumUsd = holdings.data?.marketValueUsd ?? null;
+  allEtfs[0].btcHeld = holdings.data?.btcHeld ?? activity.latestHoldings?.btcHeld ?? null;
+  allEtfs[0].aumUsd = holdings.data?.marketValueUsd ?? activity.latestHoldings?.aumUsd ?? null;
+  const recentFiveFlows = activity.rows
+    .map((row) => row.netFlowUsd ?? row.estimatedHoldingsChangeUsd)
+    .filter((value): value is number => value !== null)
+    .slice(0, 5);
+  const fiveDayNetFlowUsd = recentFiveFlows.length === 5
+    ? recentFiveFlows.reduce((sum, value) => sum + value, 0)
+    : null;
   const allCommodities: CommodityQuote[] = commodities.map(([symbol, name, assetType, unit], i) => ({ id: symbol, symbol, name, assetType, unit,
     price: commodityQuotes[i].data?.price ?? null, changePercent24h: commodityQuotes[i].data?.changePercent24h ?? null,
     volume24h: commodityQuotes[i].data?.volume24h ?? null, asOf: commodityQuotes[i].data?.asOf ?? null, source: sourceState(commodityQuotes[i]) }));
@@ -74,7 +81,7 @@ export async function getRadar(): Promise<WhaleRadarData> {
   const gold = allCommodities[0], silver = allCommodities[1];
   return { fetchedAt: Date.now(), btcPrice,
     etfSummary: { ibit: allEtfs[0], allEtfs, totalBtcReserves: null, totalAumUsd: null, totalBtcSupplySharePercent: null,
-      fiveDayNetFlowUsd: null, institutionalSignal: "UNAVAILABLE", recentFlows: [], holdingsAsOf: holdings.data?.asOf ?? null, activity },
+      fiveDayNetFlowUsd, institutionalSignal: "UNAVAILABLE", recentFlows: [], holdingsAsOf: holdings.data?.asOf ?? activity.latestHoldings?.date ?? null, activity },
     whaleEntities, recentLargeTxs: (txs.data ?? []).map((tx) => ({ ...tx, amountUsd: btcPrice === null ? null : tx.amountBtc * btcPrice })),
     commodities: { allCommodities, goldSilverRatio: gold.price && silver.price && gold.asOf && silver.asOf && Math.abs(gold.asOf - silver.asOf) <= 3600000 ? gold.price / silver.price : null },
     vipSocialFeed: { posts, topMentionedAssets: [...mentions].map(([asset, count]) => ({ asset, count })).sort((a, b) => b.count - a.count),

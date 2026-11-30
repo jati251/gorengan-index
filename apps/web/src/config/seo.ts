@@ -6,7 +6,7 @@ export const SITE_URL = (
 ).replace(/\/+$/, "");
 
 export const SITE_NAME = "Gorengan Index";
-export const SITE_THEME_COLOR = "#2a2839";
+export const SITE_THEME_COLOR = "#0d0e17";
 export const OG_IMAGE_PATH = "/og-image.png";
 export const OG_IMAGE_URL = `${SITE_URL}${OG_IMAGE_PATH}`;
 

@@ -26,6 +26,7 @@ import {
   isIdxEquitySymbol,
 } from "@/features/equities";
 import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useTranslation } from "@/features/i18n";
 import { useClickOutside } from "@/hooks/useClickOutside";
 import {
@@ -132,39 +133,39 @@ function TableSkeletonRows({ count = 10 }: { count?: number }) {
   return (
     <>
       {Array.from({ length: count }).map((_, i) => (
-        <tr key={`skeleton-${i}`} className="animate-pulse border-b border-white/[0.04]">
-          <td className="py-3 px-3 text-center">
-            <div className="w-3.5 h-3.5 mx-auto rounded-full bg-white/[0.06]" />
+        <tr key={`skeleton-${i}`} className="border-b border-white/[0.04]">
+          <td className="py-2.5 px-3 text-center">
+            <Skeleton className="w-3.5 h-3.5 mx-auto rounded-full" />
           </td>
-          <td className="py-3 px-3">
+          <td className="py-2.5 px-3">
             <div className="flex items-center gap-2">
-              <div className="h-4 w-16 bg-white/[0.08] rounded" />
-              <div className="h-3 w-24 bg-white/[0.04] rounded hidden sm:block" />
+              <Skeleton className="h-3.5 w-16" />
+              <Skeleton className="h-3 w-24 hidden sm:block" />
             </div>
           </td>
-          <td className="py-3 px-3 hidden md:table-cell">
-            <div className="h-3.5 w-14 bg-white/[0.06] rounded" />
+          <td className="py-2.5 px-3 hidden md:table-cell">
+            <Skeleton className="h-3.5 w-14" />
           </td>
-          <td className="py-3 px-3 text-right">
-            <div className="h-4 w-16 bg-white/[0.08] rounded ml-auto" />
+          <td className="py-2.5 px-3 text-right">
+            <Skeleton className="h-3.5 w-16 ml-auto" />
           </td>
-          <td className="py-3 px-3 text-right">
-            <div className="h-5 w-14 bg-white/[0.06] rounded ml-auto" />
+          <td className="py-2.5 px-3 text-right">
+            <Skeleton className="h-4 w-14 ml-auto" />
           </td>
-          <td className="py-3 px-3 text-center hidden md:table-cell">
-            <div className="h-2 w-20 bg-white/[0.06] rounded mx-auto" />
+          <td className="py-2.5 px-3 text-center hidden md:table-cell">
+            <Skeleton className="h-2 w-20 mx-auto" />
           </td>
-          <td className="py-3 px-3 text-right hidden lg:table-cell">
-            <div className="h-3.5 w-14 bg-white/[0.04] rounded ml-auto" />
+          <td className="py-2.5 px-3 text-right hidden lg:table-cell">
+            <Skeleton className="h-3.5 w-14 ml-auto" />
           </td>
-          <td className="py-3 px-3 text-right hidden lg:table-cell">
-            <div className="h-3.5 w-14 bg-white/[0.04] rounded ml-auto" />
+          <td className="py-2.5 px-3 text-right hidden lg:table-cell">
+            <Skeleton className="h-3.5 w-14 ml-auto" />
           </td>
-          <td className="py-3 px-3 text-right hidden md:table-cell">
-            <div className="h-3.5 w-16 bg-white/[0.06] rounded ml-auto" />
+          <td className="py-2.5 px-3 text-right hidden md:table-cell">
+            <Skeleton className="h-3.5 w-16 ml-auto" />
           </td>
-          <td className="py-3 px-3 text-center hidden md:table-cell">
-            <div className="h-3.5 w-12 bg-white/[0.04] rounded mx-auto" />
+          <td className="py-2.5 px-3 text-center hidden md:table-cell">
+            <Skeleton className="h-3.5 w-12 mx-auto" />
           </td>
         </tr>
       ))}

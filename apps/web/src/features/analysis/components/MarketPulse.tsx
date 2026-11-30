@@ -13,10 +13,10 @@ export function MarketPulse({ symbols, loading = false }: { symbols: MarketSymbo
   const up = changes.filter((n) => n > 0).length;
   const down = changes.filter((n) => n < 0).length;
   return <div className="market-pulse-strip">
-    <div><span>{id ? "Instrumen" : "Instruments"}</span><strong>{loading ? "—" : symbols.length}</strong><small>{id ? "dalam workspace" : "in this workspace"}</small></div>
-    <div><span><ArrowUpRight size={14} />{id ? "Naik" : "Advancing"}</span><strong className="desk-positive">{changes.length ? up : "—"}</strong><small>{id ? "perubahan 24 jam" : "24-hour change"}</small></div>
-    <div><span><ArrowDownRight size={14} />{id ? "Turun" : "Declining"}</span><strong className="desk-negative">{changes.length ? down : "—"}</strong><small>{id ? "perubahan 24 jam" : "24-hour change"}</small></div>
-    <div><span><Minus size={14} />{id ? "Cakupan harga" : "Quote coverage"}</span><strong>{symbols.length ? Math.round(changes.length / symbols.length * 100) : "—"}<em>%</em></strong><small>{changes.length} / {symbols.length} {id ? "instrumen" : "instruments"}</small></div>
+    <div><span>{id ? "Aset" : "Assets"}</span><strong>{loading ? "—" : symbols.length}</strong><small>{id ? "workspace" : "listed"}</small></div>
+    <div><span><ArrowUpRight size={13} aria-hidden="true" />{id ? "Naik" : "Up"}</span><strong className="desk-positive">{changes.length ? up : "—"}</strong><small>24h</small></div>
+    <div><span><ArrowDownRight size={13} aria-hidden="true" />{id ? "Turun" : "Down"}</span><strong className="desk-negative">{changes.length ? down : "—"}</strong><small>24h</small></div>
+    <div><span><Minus size={13} aria-hidden="true" />{id ? "Live" : "Live"}</span><strong>{symbols.length ? Math.round(changes.length / symbols.length * 100) : "—"}<em>%</em></strong><small>{changes.length}/{symbols.length}</small></div>
   </div>;
 }
 

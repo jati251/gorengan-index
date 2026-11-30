@@ -1,77 +1,125 @@
-/* SLSO-CLR17 — palette supplied as the visual reference. */
+/* Retro-Modern Midnight Synth-CRT Palette
+ * Deep Midnight Indigo-Obsidian canvas + Warm Cream Ink + CRT Amber, Arcade Coral, Synth Cyan & Phosphor Mint
+ */
 @theme {
-  --color-slate-50: #c3e6eb;
-  --color-slate-100: #c3e6eb;
-  --color-slate-200: #c3e6eb;
-  --color-slate-300: #c3e6eb;
-  --color-slate-400: color-mix(in srgb, #c3e6eb 85%, #757e8a);
-  --color-slate-500: color-mix(in srgb, #c3e6eb 65%, #757e8a);
-  --color-slate-600: #757e8a;
-  --color-slate-700: #55607e;
-  --color-slate-800: #3c3f5f;
-  --color-slate-900: #2a2839;
-  --color-slate-950: #2a2839;
-  --color-emerald-100: #c8df79;
-  --color-emerald-200: #c8df79;
-  --color-emerald-300: #3fdf97;
-  --color-emerald-400: #3fdf97;
-  --color-emerald-500: #3fdf97;
-  --color-emerald-600: #56c043;
-  --color-emerald-700: #1f9534;
-  --color-emerald-800: #1f9534;
-  --color-emerald-900: #3c3f5f;
-  --color-emerald-950: #2a2839;
-  --color-rose-100: #c3e6eb;
-  --color-rose-200: color-mix(in srgb, #eb619f 50%, #c3e6eb);
-  --color-rose-300: color-mix(in srgb, #eb619f 50%, #c3e6eb);
-  --color-rose-400: color-mix(in srgb, #eb619f 50%, #c3e6eb);
-  --color-rose-500: #eb619f;
-  --color-rose-600: #b73f2e;
-  --color-rose-700: #b73f2e;
-  --color-rose-800: #613e7b;
-  --color-rose-900: #613e7b;
-  --color-rose-950: #2a2839;
-  --color-cyan-300: #c3e6eb;
-  --color-cyan-400: color-mix(in srgb, #26a6ac 50%, #c3e6eb);
-  --color-cyan-500: #26a6ac;
-  --color-cyan-800: #3978a8;
-  --color-cyan-950: #2a2839;
-  --color-blue-300: #c3e6eb;
-  --color-blue-400: color-mix(in srgb, #3978a8 35%, #c3e6eb);
-  --color-blue-500: #3978a8;
-  --color-blue-800: #55607e;
-  --color-blue-950: #2a2839;
-  --color-amber-300: #f4c41b;
-  --color-amber-400: #f4c41b;
-  --color-amber-500: #f4c41b;
-  --color-amber-800: #c66616;
-  --color-amber-950: #2a2839;
-  --color-yellow-400: #f4c41b;
-  --color-yellow-500: #f4c41b;
-  --color-yellow-800: #c66616;
-  --color-yellow-950: #2a2839;
-  --color-purple-400: color-mix(in srgb, #913ba9 35%, #c3e6eb);
-  --color-purple-800: #613e7b;
-  --color-purple-950: #2a2839;
-  --color-indigo-400: color-mix(in srgb, #55607e 35%, #c3e6eb);
-  --color-indigo-800: #55607e;
-  --color-indigo-950: #2a2839;
-  --color-orange-400: #f4c41b;
-  --color-orange-500: #c66616;
-  --color-orange-950: #2a2839;
-  --color-white: #c3e6eb;
-  --color-black: #2a2839;
+  --font-sans: var(--font-display), "Space Grotesk", system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-mono), "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-pixel: "Press Start 2P", monospace;
+
+  --color-slate-50: #fcfaf5;
+  --color-slate-100: #f5f0e6;
+  --color-slate-200: #ede7dc;
+  --color-slate-300: #c8cde0;
+  --color-slate-400: #939bb8;
+  --color-slate-500: #68708e;
+  --color-slate-600: #424966;
+  --color-slate-700: #292e47;
+  --color-slate-800: #16192a;
+  --color-slate-900: #111322;
+  --color-slate-950: #0d0e17;
+
+  --color-emerald-100: #d1fae5;
+  --color-emerald-200: #a7f3d0;
+  --color-emerald-300: #6ef7be;
+  --color-emerald-400: #2ef2a2;
+  --color-emerald-500: #18d489;
+  --color-emerald-600: #0ea86d;
+  --color-emerald-700: #087f52;
+  --color-emerald-800: #0a5c3e;
+  --color-emerald-900: #102a24;
+  --color-emerald-950: #0d0e17;
+
+  --color-rose-100: #ffe4ec;
+  --color-rose-200: #fecdd9;
+  --color-rose-300: #ff9eb5;
+  --color-rose-400: #ff7593;
+  --color-rose-500: #ff5478;
+  --color-rose-600: #e0375c;
+  --color-rose-700: #b82345;
+  --color-rose-800: #691b31;
+  --color-rose-900: #2d1320;
+  --color-rose-950: #0d0e17;
+
+  --color-cyan-300: #7cf5ea;
+  --color-cyan-400: #2ee6d6;
+  --color-cyan-500: #14c7b8;
+  --color-cyan-800: #165459;
+  --color-cyan-950: #0d0e17;
+
+  --color-blue-300: #93c5fd;
+  --color-blue-400: #60a5fa;
+  --color-blue-500: #3b82f6;
+  --color-blue-800: #253868;
+  --color-blue-950: #0d0e17;
+
+  --color-amber-300: #ffd466;
+  --color-amber-400: #ffb82e;
+  --color-amber-500: #f09e14;
+  --color-amber-800: #8c520d;
+  --color-amber-950: #0d0e17;
+
+  --color-yellow-400: #ffb82e;
+  --color-yellow-500: #f09e14;
+  --color-yellow-800: #8c520d;
+  --color-yellow-950: #0d0e17;
+
+  --color-purple-400: #c084fc;
+  --color-purple-800: #4f2c7a;
+  --color-purple-950: #0d0e17;
+
+  --color-indigo-400: #818cf8;
+  --color-indigo-800: #2c3463;
+  --color-indigo-950: #0d0e17;
+
+  --color-orange-400: #ff8c4b;
+  --color-orange-500: #f26e2e;
+  --color-orange-950: #0d0e17;
+
+  --color-white: #f5f0e6;
+  --color-black: #07080f;
 }
 
 :root {
-  --pixel-ink: #2a2839;
-  --pixel-panel: #3c3f5f;
-  --pixel-edge: #55607e;
-  --pixel-muted: #757e8a;
-  --pixel-paper: #c3e6eb;
-  --pixel-mint: #3fdf97;
-  --pixel-yellow: #f4c41b;
-  --pixel-pink: #eb619f;
-  --pixel-purple: #913ba9;
-  --pixel-plum: #613e7b;
+  --retro-bg: #0d0e17;
+  --retro-bg-subtle: #111322;
+  --retro-panel: #151829;
+  --retro-raised: #1e2238;
+  --retro-edge: #292f4a;
+  --retro-edge-strong: #3e476b;
+  --retro-muted: #939bb8;
+  --retro-paper: #ede7dc;
+  --retro-amber: #ffb82e;
+  --retro-orange: #f26e2e;
+  --retro-mint: #2ef2a2;
+  --retro-coral: #ff5478;
+  --retro-teal: #2ee6d6;
+  --retro-violet: #a78bfa;
+  --retro-plum: #2e1f47;
+  --retro-shadow-ink: #05060c;
+
+  /* Framer-inspired spring & expo motion curves */
+  --ease-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-snappy: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Specular highlight & layered elevation tokens */
+  --rim-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.1), inset 0 -1px 0 rgba(0, 0, 0, 0.4);
+  --shadow-retro-card: 4px 4px 0 var(--retro-shadow-ink), 0 14px 32px rgba(4, 5, 14, 0.55);
+  --shadow-retro-keycap: 2px 2px 0 var(--retro-shadow-ink), 0 4px 12px rgba(4, 5, 14, 0.38);
+  --glow-amber: 0 0 22px rgba(255, 184, 46, 0.24);
+  --glow-cyan: 0 0 22px rgba(46, 230, 214, 0.2);
+  --glow-mint: 0 0 18px rgba(46, 242, 162, 0.22);
+  --glow-coral: 0 0 18px rgba(255, 84, 120, 0.22);
+
+  /* Backwards-compatible token aliases */
+  --pixel-ink: var(--retro-bg);
+  --pixel-panel: var(--retro-panel);
+  --pixel-edge: var(--retro-edge-strong);
+  --pixel-muted: var(--retro-muted);
+  --pixel-paper: var(--retro-paper);
+  --pixel-mint: var(--retro-mint);
+  --pixel-yellow: var(--retro-amber);
+  --pixel-pink: var(--retro-coral);
+  --pixel-purple: var(--retro-violet);
+  --pixel-plum: var(--retro-plum);
 }

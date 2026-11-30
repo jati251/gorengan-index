@@ -26,7 +26,7 @@ import {
   getSymbolSearchSuggestions,
 } from "@/features/markets";
 
-import { DataState } from "@/components/ui/data-state";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface WatchlistSidebarProps {
   isLoading?: boolean;
@@ -392,7 +392,22 @@ export function WatchlistSidebar({ symbols, onSelectSymbol, isLoading = false }:
 
       {/* Symbol List — Rendered cleanly without AnimatePresence layout shifts */}
       <div className="flex-1 overflow-y-auto divide-y divide-white/[0.04] no-scrollbar min-h-0">
-        {isLoading && !symbols.length ? <DataState loading /> : displayedSymbols.length === 0 ? (
+        {isLoading && !symbols.length ? (
+          <div role="status" aria-busy="true" aria-label="Loading watchlist" className="divide-y divide-white/[0.04]">
+            {Array.from({ length: 10 }).map((_, i) => (
+              <div key={i} className="flex items-center justify-between gap-2 px-2.5 py-2.5">
+                <div className="space-y-1.5 min-w-0 flex-1">
+                  <Skeleton className="h-3.5 w-16" />
+                  <Skeleton className="h-2.5 w-24" />
+                </div>
+                <div className="space-y-1.5 shrink-0 text-right">
+                  <Skeleton className="h-3.5 w-14 ml-auto" />
+                  <Skeleton className="h-2.5 w-10 ml-auto" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : displayedSymbols.length === 0 ? (
           tab === "favorites" ? (
             <div className="p-6 text-center text-xs flex flex-col items-center justify-center gap-2 text-slate-400">
               <Star className="w-8 h-8 text-yellow-400/25 stroke-1" />

@@ -8,6 +8,7 @@ import { timeframeToMs } from "@gorengan/shared";
 import { useNow } from "@/hooks/useNow";
 import { useTranslation } from "@/features/i18n";
 import { TimeframeSelector } from "@/features/chart/components/TimeframeSelector";
+import { PanelSkeleton } from "@/components/ui/skeleton";
 
 export function analysisPrice(value: number) {
   return value.toLocaleString("en-US", { maximumFractionDigits: value >= 1000 ? 2 : value >= 1 ? 4 : 8 });
@@ -116,38 +117,43 @@ export function AnalysisPanel({ mode = "analysis" }: { mode?: "analysis" | "pred
   return <section className={`desk-panel analysis-panel ${mode === "summary" ? "analysis-summary" : ""}`}>
     <div className="desk-panel-head"><div><span className="desk-eyebrow">{symbol} · {timeframe}</span><h2>{title}</h2></div><button className="desk-icon-button" type="button" disabled={isFetching} onClick={() => refetch()} aria-label={id ? "Muat ulang analisa" : "Refresh analysis"}><RefreshCw size={16} className={isFetching ? "desk-spin" : ""} /></button></div>
     {mode !== "summary" && <div className="analysis-toolbar"><span>{id ? "Interval candle" : "Candle interval"}</span><TimeframeSelector /></div>}
-    {!available ? <div className="desk-empty" role="status">
-      <span className="desk-empty-symbol"><ActivityMark isPending={isPending} /></span>
-      <h3>{isPending ? (id ? "Mengambil riwayat harga" : "Loading price history") : isError ? (id ? "Riwayat belum tersedia" : "Price history unavailable") : (id ? "Perlu lebih banyak candle" : "More candles needed")}</h3>
-      <p>{isPending ? (id ? "Indikator dihitung setelah data diterima." : "Indicators will appear when data arrives.") : isError ? (id ? "Coba muat ulang atau pilih interval lain." : "Refresh or choose another interval.") : (id ? `Tersedia ${candles.length} candle valid. Minimal ${required} candle selesai diperlukan; candle sintetis tidak digunakan.` : `${candles.length} valid bars available. At least ${required} closed bars are required; synthetic bars are excluded.`)}</p>
-      {!isPending && <button type="button" className="desk-button" onClick={() => refetch()} disabled={isFetching}>{id ? "Coba lagi" : "Try again"}</button>}
+    {!available ? isPending ? (
+      <PanelSkeleton
+        cards={mode === "summary" ? 2 : 4}
+        rows={mode === "summary" ? 0 : 2}
+        label={id ? "Mengambil riwayat harga…" : "Loading price history…"}
+        className="border-0 shadow-none bg-transparent"
+      />
+    ) : <div className="desk-empty" role="status">
+      <span className="desk-empty-symbol"><ActivityMark isPending={false} /></span>
+      <h3>{isError ? (id ? "Riwayat belum tersedia" : "Price history unavailable") : (id ? "Perlu lebih banyak candle" : "More candles needed")}</h3>
+      <p>{isError ? (id ? "Coba muat ulang atau pilih interval lain." : "Refresh or choose another interval.") : (id ? `Tersedia ${candles.length} candle valid. Minimal ${required} candle selesai diperlukan; candle sintetis tidak digunakan.` : `${candles.length} valid bars available. At least ${required} closed bars are required; synthetic bars are excluded.`)}</p>
+      <button type="button" className="desk-button" onClick={() => refetch()} disabled={isFetching}>{id ? "Coba lagi" : "Try again"}</button>
     </div> : mode === "prediction" && forecast ? <>
-      <div className="analysis-method" role="status">
-        <strong>{evidence?.eligible
-          ? (id ? "Lolos penyaringan historis · perlu validasi lebih lanjut" : "Historical screening passed · further validation needed")
-          : (id ? "Belum ada arah prediksi yang didukung penyaringan" : "No direction supported by the screening rules")}</strong>
-        <p>{id ? "Aturan ini menyaring bukti historis pada interval dan horizon yang dipilih. Skenario harga tetap tersedia untuk eksplorasi." : "These rules screen historical evidence at the selected interval and horizon. Price scenarios remain available for exploration."}</p>
-        {!!evidence?.reasons.length && <ul className="list-disc pl-5">{evidence.reasons.map((reason) => <li key={reason}>{evidenceReasons[reason]}</li>)}</ul>}
-        <label className="block mt-3">{id ? "Estimasi total biaya + slippage (basis poin)" : "Estimated total costs + slippage (basis points)"}
-          <input type="number" min="0" step="1" value={costInput} onChange={(event) => setCostInput(event.target.value)} className="block w-32 mt-1 p-2 bg-zinc-900 border border-zinc-600 rounded" />
-        </label>
-        <p>{id ? "20 bp = 0,20% untuk seluruh transaksi. Penyaringan ini belum merupakan backtest profit atau probabilitas terkalibrasi." : "20 bp = 0.20% for the entire round trip. Passing this screen is not a profitability backtest or calibrated probability."}</p>
-      </div>
       <div className="prediction-heading">
         <div>
-          <div className="flex flex-wrap items-center gap-2 mb-1">
-            <span className="desk-muted">{id ? "Skenario tengah" : "Central scenario"} · +{horizon} {id ? "candle" : "bars"}</span>
-            <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-              {forecast.metrics.evaluation.samples} {id ? "uji historis" : "historical tests"}
+          <div className="flex flex-wrap items-center gap-1.5 mb-0.5">
+            <span className="desk-muted text-xs">{id ? "Skenario tengah" : "Central"} · +{horizon} {id ? "candle" : "bars"}</span>
+            <span className="text-[11px] font-mono px-1.5 py-0.5 bg-emerald-500/10 text-emerald-300 border border-emerald-500/30">
+              n={forecast.metrics.evaluation.samples}
             </span>
-            <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-zinc-800 text-zinc-300">
-              {id ? "Regime" : "Regime"}: {forecast.metrics.volatilityRegime}
+            <span className="text-[11px] font-mono px-1.5 py-0.5 bg-[#2a2839] text-zinc-300 border border-[#757e8a]/60">
+              {forecast.metrics.volatilityRegime}
+            </span>
+            <span className={`text-[11px] font-mono px-1.5 py-0.5 border ${
+              evidence?.eligible
+                ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/40"
+                : "bg-amber-500/10 text-amber-300 border-amber-500/40"
+            }`}>
+              {evidence?.eligible ? (id ? "Lolos Screen" : "Screen Pass") : (id ? `Tertahan (${evidence?.reasons.length ?? 0})` : `Blocked (${evidence?.reasons.length ?? 0})`)}
             </span>
           </div>
-          <strong>{analysisPrice(forecast.target.mid)}</strong>
-          <span className={evidence?.eligible ? (forecast.target.mid >= forecast.last ? "desk-positive" : "desk-negative") : "desk-muted"}>
-            {((forecast.target.mid / forecast.last - 1) * 100).toFixed(2)}% {id ? "dari penutupan terakhir" : "from last close"}
-          </span>
+          <div className="flex items-baseline gap-2 flex-wrap">
+            <strong>{analysisPrice(forecast.target.mid)}</strong>
+            <span className={evidence?.eligible ? (forecast.target.mid >= forecast.last ? "desk-positive" : "desk-negative") : "desk-muted"}>
+              {((forecast.target.mid / forecast.last - 1) * 100).toFixed(2)}%
+            </span>
+          </div>
         </div>
         <div className="desk-segment" aria-label={id ? "Horizon prediksi" : "Projection horizon"}>
           {[5, 10, 20].map((n) => <button type="button" key={n} aria-pressed={horizon === n} onClick={() => setHorizon(n)}>+{n}</button>)}
@@ -156,104 +162,102 @@ export function AnalysisPanel({ mode = "analysis" }: { mode?: "analysis" | "pred
 
       <ForecastPlot forecast={forecast} id={id} />
 
-      {/* Multi-Scenario Probability Matrix */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 my-4">
-        <div className="p-3 rounded-xl bg-zinc-900/60 border border-emerald-500/20 space-y-1">
-          <div className="flex justify-between items-center text-xs">
-            <span className="font-semibold text-emerald-400 font-mono">BULL SCENARIO</span>
-            <span className="text-[11px] font-bold font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300">
-              {forecast.scenarios.bull.weight}% {id ? "Bobot heuristik" : "Heuristic weight"}
-            </span>
+      {/* Compact 3-Column Scenario Matrix */}
+      <div className="grid grid-cols-3 gap-1.5 sm:gap-2 px-2 sm:px-3 my-2">
+        <div className="p-2 bg-[#2a2839] border border-emerald-500/35 space-y-0.5 min-w-0">
+          <div className="flex items-center justify-between gap-1 text-[11px] font-mono">
+            <span className="font-bold text-emerald-300">BULL</span>
+            <span className="text-emerald-300/90">{forecast.scenarios.bull.weight}%</span>
           </div>
-          <div className="text-base font-bold font-mono text-zinc-100">
+          <div className="text-sm sm:text-base font-bold font-mono text-zinc-100 truncate">
             {analysisPrice(forecast.scenarios.bull.targetPrice)}
           </div>
           <div className="text-[11px] font-mono text-emerald-400">
             +{Math.abs(forecast.scenarios.bull.changePercent).toFixed(2)}%
           </div>
-          <p className="text-[11px] text-zinc-400 leading-tight">
-            {id ? "Uji resistance R1 & ekspansi volatilitas naik." : forecast.scenarios.bull.rationale}
-          </p>
         </div>
 
-        <div className="p-3 rounded-xl bg-zinc-900/60 border border-zinc-700/60 space-y-1">
-          <div className="flex justify-between items-center text-xs">
-            <span className="font-semibold text-zinc-300 font-mono">BASE SCENARIO</span>
-            <span className="text-[11px] font-bold font-mono px-1.5 py-0.5 rounded bg-zinc-700 text-zinc-200">
-              {forecast.scenarios.base.weight}% {id ? "Bobot heuristik" : "Heuristic weight"}
-            </span>
+        <div className="p-2 bg-[#2a2839] border border-[#757e8a] space-y-0.5 min-w-0">
+          <div className="flex items-center justify-between gap-1 text-[11px] font-mono">
+            <span className="font-bold text-zinc-200">BASE</span>
+            <span className="text-zinc-300">{forecast.scenarios.base.weight}%</span>
           </div>
-          <div className="text-base font-bold font-mono text-zinc-100">
+          <div className="text-sm sm:text-base font-bold font-mono text-zinc-100 truncate">
             {analysisPrice(forecast.scenarios.base.targetPrice)}
           </div>
           <div className={`text-[11px] font-mono ${forecast.scenarios.base.changePercent >= 0 ? "text-emerald-400" : "text-rose-400"}`}>
             {forecast.scenarios.base.changePercent >= 0 ? "+" : ""}{forecast.scenarios.base.changePercent.toFixed(2)}%
           </div>
-          <p className="text-[11px] text-zinc-400 leading-tight">
-            {id ? "Jalur ekuilibrium drift historis normal." : forecast.scenarios.base.rationale}
-          </p>
         </div>
 
-        <div className="p-3 rounded-xl bg-zinc-900/60 border border-rose-500/20 space-y-1">
-          <div className="flex justify-between items-center text-xs">
-            <span className="font-semibold text-rose-400 font-mono">BEAR SCENARIO</span>
-            <span className="text-[11px] font-bold font-mono px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-300">
-              {forecast.scenarios.bear.weight}% {id ? "Bobot heuristik" : "Heuristic weight"}
-            </span>
+        <div className="p-2 bg-[#2a2839] border border-rose-500/35 space-y-0.5 min-w-0">
+          <div className="flex items-center justify-between gap-1 text-[11px] font-mono">
+            <span className="font-bold text-rose-300">BEAR</span>
+            <span className="text-rose-300/90">{forecast.scenarios.bear.weight}%</span>
           </div>
-          <div className="text-base font-bold font-mono text-zinc-100">
+          <div className="text-sm sm:text-base font-bold font-mono text-zinc-100 truncate">
             {analysisPrice(forecast.scenarios.bear.targetPrice)}
           </div>
           <div className="text-[11px] font-mono text-rose-400">
             -{Math.abs(forecast.scenarios.bear.changePercent).toFixed(2)}%
           </div>
-          <p className="text-[11px] text-zinc-400 leading-tight">
-            {id ? "Retest mean-reversion ke support S1 / EMA 50." : forecast.scenarios.bear.rationale}
-          </p>
         </div>
       </div>
 
-      {/* Quantitative Desk & Accuracy Metrics */}
+      {/* Compact Quantitative Metrics */}
       <dl className="prediction-range">
         <div>
-          <dt>{id ? "Akurasi arah di luar periode latih" : "Out-of-sample direction accuracy"}</dt>
-          <dd className="font-mono text-cyan-400">{forecast.metrics.directionalAccuracy?.toFixed(1) ?? "—"}%</dd>
+          <dt>{id ? "Akurasi arah" : "Dir. accuracy"}</dt>
+          <dd className="font-mono text-cyan-300">{forecast.metrics.directionalAccuracy?.toFixed(1) ?? "—"}%</dd>
         </div>
         <div>
-          <dt>{id ? "Volatilitas Parkinson (Rentang HL)" : "Parkinson Volatility (HL)"}</dt>
-          <dd className="font-mono text-zinc-200">{(forecast.metrics.parkinsonSigma * 100).toFixed(2)}%</dd>
+          <dt>{id ? "Vol. Parkinson" : "Parkinson Vol"}</dt>
+          <dd className="font-mono text-zinc-100">{(forecast.metrics.parkinsonSigma * 100).toFixed(2)}%</dd>
         </div>
         <div>
-          <dt>{id ? "Level referensi pivot" : "Pivot reference level"}</dt>
-          <dd className="font-mono text-rose-400">{analysisPrice(forecast.metrics.invalidationPrice)}</dd>
+          <dt>{id ? "Level pivot" : "Pivot ref"}</dt>
+          <dd className="font-mono text-rose-300">{analysisPrice(forecast.metrics.invalidationPrice)}</dd>
         </div>
       </dl>
 
-      <div className="analysis-method">
-        <p>{id ? "10 hasil uji terbaru" : "Ten most recent outcomes"}: n={forecast.metrics.evaluation.recentSamples}; MAPE {forecast.metrics.evaluation.recentMape?.toFixed(2) ?? "—"}% · baseline {forecast.metrics.evaluation.recentBaselineMape?.toFixed(2) ?? "—"}%. {id ? "Perbaikan error keseluruhan dibanding baseline" : "Overall error improvement against baseline"}: {evidence?.improvementPercent?.toFixed(1) ?? "—"}%.</p>
-        <p>{id ? "Evaluasi rolling, jendela hasil tidak tumpang tindih" : "Rolling evaluation, non-overlapping outcomes"}: n={forecast.metrics.evaluation.samples}; MAPE {forecast.metrics.evaluation.mape?.toFixed(2) ?? "—"}% · {id ? "baseline harga tetap" : "last-price baseline"} {forecast.metrics.evaluation.baselineMape?.toFixed(2) ?? "—"}% · {id ? "cakupan pita 2σ" : "2σ coverage"} {forecast.metrics.evaluation.envelopeCoverage?.toFixed(1) ?? "—"}%. {id ? "Belum memperhitungkan biaya transaksi. Sampel kecil belum membuktikan keunggulan." : "Excludes trading costs. Small samples do not establish an edge."}</p>
-        <strong>{id ? "Riset Kuantitatif & Panduan Pertimbangan Riil" : "Quantitative Research & Real Consideration Framework"}</strong>
-        <p>
-          {id
-            ? "Proyeksi memakai rata-rata log return 60 candle dan deviasi close-to-close. Pita 1σ/2σ adalah skenario, bukan probabilitas 68%/95% terkalibrasi. Bobot bull/base/bear adalah heuristik. Volatilitas Parkinson ditampilkan terpisah dan tidak mengubah jalur proyeksi."
-            : "Projection uses 60-bar mean log returns and close-to-close deviation. The 1σ/2σ envelopes are scenarios, not calibrated 68%/95% probabilities. Bull/base/bear weights are heuristic. Parkinson volatility is displayed separately and does not drive this projection."}
-        </p>
-        <p>
-          {id
-            ? `Titik Pivot: P ${analysisPrice(forecast.metrics.pivotLevels.pivot)} · R1 ${analysisPrice(forecast.metrics.pivotLevels.r1)} · S1 ${analysisPrice(forecast.metrics.pivotLevels.s1)}. Jika harga menembus level referensi (${analysisPrice(forecast.metrics.invalidationPrice)}), tinjau kembali skenario dan risiko.`
-            : `Pivot Reference: P ${analysisPrice(forecast.metrics.pivotLevels.pivot)} · R1 ${analysisPrice(forecast.metrics.pivotLevels.r1)} · S1 ${analysisPrice(forecast.metrics.pivotLevels.s1)}. Breaching the invalidation barrier (${analysisPrice(forecast.metrics.invalidationPrice)}) calls for a review of this illustrative scenario.`}
-        </p>
-      </div>
+      {/* Collapsible Screening Rules & Methodology */}
+      <details className="analysis-method" role="status">
+        <summary className="cursor-pointer font-semibold text-xs sm:text-sm text-zinc-200 flex items-center justify-between gap-2">
+          <span>
+            {evidence?.eligible
+              ? (id ? "Penyaringan historis & metodologi (Lolos)" : "Historical screening & methodology (Passed)")
+              : (id ? `Penyaringan historis & metodologi (${evidence?.reasons.length ?? 0} catatan)` : `Historical screening & methodology (${evidence?.reasons.length ?? 0} notes)`)}
+          </span>
+          <span className="text-xs font-mono text-amber-300">
+            P {analysisPrice(forecast.metrics.pivotLevels.pivot)} · R1 {analysisPrice(forecast.metrics.pivotLevels.r1)} · S1 {analysisPrice(forecast.metrics.pivotLevels.s1)}
+          </span>
+        </summary>
+        <div className="mt-2 space-y-2 text-xs text-zinc-300">
+          {!!evidence?.reasons.length && <ul className="list-disc pl-4 space-y-0.5 text-amber-200">{evidence.reasons.map((reason) => <li key={reason}>{evidenceReasons[reason]}</li>)}</ul>}
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="flex items-center gap-1.5">
+              <span>{id ? "Biaya + slippage (bp):" : "Costs + slippage (bp):"}</span>
+              <input type="number" min="0" step="1" value={costInput} onChange={(event) => setCostInput(event.target.value)} className="w-20 px-2 py-1 bg-[#3c3f5f] border border-[#757e8a] font-mono text-zinc-100" />
+            </label>
+            <span className="text-zinc-400">MAPE {forecast.metrics.evaluation.mape?.toFixed(2) ?? "—"}% vs base {forecast.metrics.evaluation.baselineMape?.toFixed(2) ?? "—"}% · 2σ {forecast.metrics.evaluation.envelopeCoverage?.toFixed(1) ?? "—"}%</span>
+          </div>
+          <p className="text-zinc-400">
+            {id
+              ? "Proyeksi memakai rata-rata log return 60 candle dan deviasi close-to-close. Pita 1σ/2σ dan bobot bull/base/bear bersifat heuristik, bukan probabilitas terkalibrasi."
+              : "Projection uses 60-bar mean log returns and close-to-close deviation. 1σ/2σ envelopes and bull/base/bear weights are heuristic, not calibrated probabilities."}
+          </p>
+        </div>
+      </details>
     </> : analysis ? <>
 
-      <div className={`analysis-trend trend-${direction}`}><Icon size={24} /><div><strong>{trendLabels[direction]}</strong><p>{id ? "Hubungan harga penutupan, EMA 20 dan EMA 50." : "Relationship between the close, EMA 20 and EMA 50."}</p></div><span>{analysis.count} {id ? "candle" : "bars"}</span></div>
+      <div className={`analysis-trend trend-${direction}`}><Icon size={20} /><div><strong>{trendLabels[direction]}</strong><p>{id ? "Close vs EMA 20 & EMA 50" : "Close vs EMA 20 & EMA 50"}</p></div><span>{analysis.count} {id ? "candle" : "bars"}</span></div>
       <dl className="indicator-grid">
         <div><dt>RSI <span>14</span></dt><dd>{analysis.rsi.toFixed(1)}</dd><small>{analysis.rsi >= 70 ? (id ? "Jenuh beli" : "Overbought") : analysis.rsi <= 30 ? (id ? "Jenuh jual" : "Oversold") : (id ? "Netral" : "Neutral")}</small><div className="rsi-track"><i style={{ left: `${analysis.rsi}%` }} /></div></div>
-        <div><dt>EMA <span>20</span></dt><dd>{analysisPrice(analysis.fast)}</dd><small>{analysis.last.close >= analysis.fast ? (id ? "Harga di atas EMA" : "Price above EMA") : (id ? "Harga di bawah EMA" : "Price below EMA")}</small></div>
-        <div><dt>EMA <span>50</span></dt><dd>{analysisPrice(analysis.slow)}</dd><small>{id ? "Rata-rata tren menengah" : "Medium trend average"}</small></div>
-        <div><dt>ATR <span>14</span></dt><dd>{analysis.atrPercent.toFixed(2)}%</dd><small>{analysisPrice(analysis.atr)} · {id ? "rentang rata-rata" : "average range"}</small></div>
+        <div><dt>EMA <span>20</span></dt><dd>{analysisPrice(analysis.fast)}</dd><small>{analysis.last.close >= analysis.fast ? (id ? "Di atas EMA" : "Above EMA") : (id ? "Di bawah EMA" : "Below EMA")}</small></div>
+        <div><dt>EMA <span>50</span></dt><dd>{analysisPrice(analysis.slow)}</dd><small>{id ? "Tren menengah" : "Mid trend"}</small></div>
+        <div><dt>ATR <span>14</span></dt><dd>{analysis.atrPercent.toFixed(2)}%</dd><small>{analysisPrice(analysis.atr)}</small></div>
       </dl>
-      {mode !== "summary" && <><div className="analysis-levels"><div><span>Support · 20 {id ? "candle" : "bars"}</span><strong>{analysisPrice(analysis.support)}</strong></div><div className="level-track"><i style={{ left: `${analysis.resistance > analysis.support ? (analysis.last.close - analysis.support) / (analysis.resistance - analysis.support) * 100 : 50}%` }} /></div><div><span>Resistance · 20 {id ? "candle" : "bars"}</span><strong>{analysisPrice(analysis.resistance)}</strong></div></div><div className="analysis-method"><strong>{id ? "Interpretasi indikator" : "Indicator interpretation"}</strong><p>{id ? "RSI memakai smoothing Wilder. ATR menunjukkan rata-rata true range 14 candle, sebagai persentase harga. Support dan resistance adalah ekstrem 20 candle terakhir, bukan level yang pasti bertahan." : "RSI uses Wilder smoothing. ATR is the 14-bar average true range as a percentage of price. Support and resistance are the extremes of the last 20 bars, not guaranteed price barriers."}</p><p>{id ? "Momentum 20 candle" : "20-bar momentum"}: <b>{analysis.momentum > 0 ? "+" : ""}{analysis.momentum.toFixed(2)}%</b></p></div></>}
+      {mode !== "summary" && <><div className="analysis-levels"><div><span>Support · 20</span><strong>{analysisPrice(analysis.support)}</strong></div><div className="level-track"><i style={{ left: `${analysis.resistance > analysis.support ? (analysis.last.close - analysis.support) / (analysis.resistance - analysis.support) * 100 : 50}%` }} /></div><div><span>Resistance · 20</span><strong>{analysisPrice(analysis.resistance)}</strong></div></div><details className="analysis-method"><summary className="cursor-pointer font-semibold text-xs text-zinc-200">{id ? "Interpretasi & momentum" : "Interpretation & momentum"} · <b className={analysis.momentum >= 0 ? "text-emerald-300" : "text-rose-300"}>{analysis.momentum > 0 ? "+" : ""}{analysis.momentum.toFixed(2)}%</b></summary><p className="mt-1.5 text-xs">{id ? "RSI memakai smoothing Wilder. ATR menunjukkan rata-rata true range 14 candle. Support/resistance adalah ekstrem 20 candle terakhir." : "RSI uses Wilder smoothing. ATR is the 14-bar average true range. Support/resistance are the last 20-bar extremes."}</p></details></>}
     </> : null}
     {available && <footer className="analysis-footnote">{isError ? (id ? "Pembaruan gagal · data tersimpan" : "Refresh failed · cached data") : (id ? "Candle selesai terakhir" : "Last closed candle")} · {new Date(candles[candles.length - 1].closeTime).toLocaleString(id ? "id-ID" : "en-GB")}<span>{id ? "Indikator historis, bukan rekomendasi transaksi." : "Historical indicators, not trade recommendations."}</span></footer>}
   </section>;

@@ -104,8 +104,8 @@ export function MarketStats() {
   const accent = DIRECTION_ACCENTS[direction] ?? "cyan";
 
   return (
-    <div className="space-y-2">
-      <div className="grid grid-cols-2 gap-2">
+    <div className="space-y-1.5">
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
         <StatCard
           label={dict.marketStats.labels.price}
           value={priceFormatted}
