@@ -3,41 +3,41 @@ import { persist } from "zustand/middleware";
 import type { Locale } from "../types";
 
 interface LocaleState {
-  locale: Locale;
+  locale: Locale | null;
   setLocale: (locale: Locale) => void;
 }
 
-function getInitialLocale(): Locale {
-  if (typeof document !== "undefined") {
-    // Check cookie first
-    const cookieMatch = document.cookie.match(/(?:^|; )NEXT_LOCALE=([^;]*)/);
-    if (cookieMatch && (cookieMatch[1] === "id" || cookieMatch[1] === "en")) {
-      return cookieMatch[1] as Locale;
-    }
-  }
-  return "en";
-}
-
-function persistCookie(locale: Locale) {
+function persistLocaleToDocument(locale: Locale) {
   if (typeof document !== "undefined") {
     document.cookie = `NEXT_LOCALE=${locale}; path=/; max-age=31536000; SameSite=Lax`;
+    document.documentElement.lang = locale;
   }
 }
 
 export const useLocaleStore = create<LocaleState>()(
   persist(
     (set) => ({
-      locale: getInitialLocale(),
+      locale: null,
       setLocale: (locale: Locale) => {
-        persistCookie(locale);
+        persistLocaleToDocument(locale);
         set({ locale });
       },
     }),
     {
       name: "gorengan-locale",
+      skipHydration: true,
+      partialize: (state) => ({ locale: state.locale }),
+      merge: (persisted, current) => {
+        if (!persisted || typeof persisted !== "object") return current;
+        const saved = (persisted as Partial<LocaleState>).locale;
+        if (saved === "id" || saved === "en") {
+          return { ...current, locale: saved };
+        }
+        return current;
+      },
       onRehydrateStorage: () => (state) => {
         if (state?.locale) {
-          persistCookie(state.locale);
+          persistLocaleToDocument(state.locale);
         }
       },
     }

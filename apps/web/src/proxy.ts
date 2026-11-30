@@ -58,7 +58,10 @@ export default auth((req) => {
       req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
       req.headers.get("x-real-ip") ||
       "unknown";
-    if (!checkApiRateLimit(clientIp)) {
+    const rateLimitKey = req.auth?.user?.id
+      ? `user:${req.auth.user.id}`
+      : `ip:${clientIp}`;
+    if (!checkApiRateLimit(rateLimitKey)) {
       return NextResponse.json(
         { error: "Too many requests" },
         { status: 429, headers: { "Retry-After": "60" } }
@@ -97,7 +100,7 @@ export default auth((req) => {
   // Protected routes (e.g. /terminal and sub-routes) require authentication
   const isProtectedRoute = pathname.startsWith("/terminal");
   if (isProtectedRoute && !isLoggedIn) {
-    const callbackUrl = encodeURIComponent(pathname);
+    const callbackUrl = encodeURIComponent(`${pathname}${req.nextUrl.search}`);
     return NextResponse.redirect(
       new URL(`/login?callbackUrl=${callbackUrl}`, req.url)
     );
@@ -112,8 +115,8 @@ export const config = {
      * Match all request paths except:
      * - _next/static (static assets)
      * - _next/image (image optimization)
-     * - favicon.ico, public assets
+     * - favicon.ico, sw.js, public assets
      */
-    "/((?!_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|manifest.webmanifest|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|sw.js|robots.txt|sitemap.xml|manifest.webmanifest|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };

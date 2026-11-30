@@ -60,6 +60,15 @@ export const useWatchlistStore = create<WatchlistStore>()(
     }),
     {
       name: "gorengan-watchlist",
+      skipHydration: true,
+      partialize: (state) => ({ watchlist: state.watchlist }),
+      merge: (persisted, current) => {
+        if (!persisted || typeof persisted !== "object") return current;
+        const saved = (persisted as Partial<WatchlistStoreState>).watchlist;
+        if (!Array.isArray(saved)) return current;
+        const clean = [...new Set(saved.filter((item): item is string => typeof item === "string" && item.trim().length > 0))];
+        return { ...current, watchlist: clean };
+      },
     }
   )
 );

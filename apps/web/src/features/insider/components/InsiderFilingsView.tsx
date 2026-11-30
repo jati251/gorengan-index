@@ -124,7 +124,15 @@ export function InsiderFilingsView() {
       <div className="flex flex-wrap items-center gap-2">
         <button type="submit" className="desk-button">{id ? "Cari" : "Search"}</button>
         <button type="button" className="desk-button" disabled={isFetching} onClick={() => void refetch()}>{id ? "Segarkan" : "Refresh"}</button>
-        <a className="desk-button" aria-disabled={!data?.filings.length} href={data?.filings.length ? `/api/insider-filings?${query}&format=csv` : undefined} download>CSV</a>
+        <a
+          className={`desk-button ${!data?.filings.length ? "pointer-events-none opacity-50" : ""}`}
+          aria-disabled={!data?.filings.length}
+          tabIndex={!data?.filings.length ? -1 : undefined}
+          href={data?.filings.length ? `/api/insider-filings?${query}&format=csv` : undefined}
+          download
+        >
+          CSV
+        </a>
       </div>
     </form>
     {data && (

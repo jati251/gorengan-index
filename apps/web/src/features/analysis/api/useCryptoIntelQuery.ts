@@ -4,8 +4,9 @@ import type { CryptoFlow } from "../utils/cryptoFlow";
 export const CRYPTO_INTEL_QUERY_KEY = (symbol: string) => ["crypto-intel", symbol] as const;
 
 export async function fetchCryptoIntel(symbol: string, signal?: AbortSignal): Promise<CryptoFlow> {
+  const timeoutSignal = AbortSignal.timeout(15_000);
   const response = await fetch(`/api/crypto-intel?symbol=${encodeURIComponent(symbol)}`, {
-    signal,
+    signal: signal ? AbortSignal.any([signal, timeoutSignal]) : timeoutSignal,
     headers: {
       Accept: "application/json",
     },

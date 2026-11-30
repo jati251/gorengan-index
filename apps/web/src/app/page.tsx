@@ -229,7 +229,11 @@ export default function LandingPage() {
               ) : (
                 <div className="flex flex-col gap-3 ui-fade-in">
                   <Card className="preview-table">
-                    <MarketOverviewTable symbols={symbols} isLoading={isLoading} />
+                    <MarketOverviewTable
+                      symbols={symbols}
+                      isLoading={isLoading}
+                      onSelectSymbol={() => setActiveTab("chart")}
+                    />
                   </Card>
                   <div className="flex items-center justify-between px-2 py-1 text-xs font-mono text-slate-400">
                     <span>{interpolate(dict.landing.market.showingFeatured, { count: symbols.length })}</span>

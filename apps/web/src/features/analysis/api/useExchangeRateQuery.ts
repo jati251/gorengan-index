@@ -10,8 +10,10 @@ export interface ExchangeRate {
 export function useExchangeRate() {
   return useQuery<ExchangeRate>({
     queryKey: ["usd-idr"],
-    queryFn: async () => {
-      const response = await fetch("/api/exchange-rate");
+    queryFn: async ({ signal }) => {
+      const response = await fetch("/api/exchange-rate", {
+        signal: AbortSignal.any([signal, AbortSignal.timeout(12_000)]),
+      });
       if (!response.ok) throw new Error("Exchange rate unavailable");
       return response.json() as Promise<ExchangeRate>;
     },

@@ -3,6 +3,7 @@
 import React, { useImperativeHandle, useState, memo } from "react";
 import { formatPrice, formatPercent, formatVolume } from "@/utils/formatters";
 import { formatFxPrice, isFxSymbol } from "@/features/forex";
+import { formatEquityPrice, isIdxEquitySymbol, isUsEquitySymbol } from "@/features/equities";
 import type { Time } from "lightweight-charts";
 
 export interface OhlcData {
@@ -74,10 +75,15 @@ export const OhlcLegend = memo(function OhlcLegend({
   const changePercent =
     data.open > 0 ? ((data.close - data.open) / data.open) * 100 : 0;
 
-  const isFx = isFxSymbol(symbol);
+  const isId = isIdxEquitySymbol(symbol);
+  const isUs = isUsEquitySymbol(symbol);
+  const isFx = !isId && !isUs && isFxSymbol(symbol);
 
   const formatVal = (val: number) => {
-    return isFx ? formatFxPrice(val, symbol) : `$${formatPrice(val)}`;
+    if (isFx) return formatFxPrice(val, symbol);
+    if (isId) return formatEquityPrice(val, symbol, "IDR");
+    if (isUs) return formatEquityPrice(val, symbol, "USD");
+    return `$${formatPrice(val)}`;
   };
 
   return (
@@ -125,8 +131,8 @@ export const OhlcLegend = memo(function OhlcLegend({
 
       {/* Active Indicator tags in Legend */}
       <div className="hidden sm:flex items-center gap-2 border-l border-slate-800/80 pl-2">
-        {showEma20 && <span className="text-[#26a6ac] font-medium text-[10px]">EMA(20)</span>}
-        {showEma50 && <span className="text-[#f4c41b] font-medium text-[10px]">EMA(50)</span>}
+        {showEma20 && <span className="text-[#f4c41b] font-medium text-[10px]">EMA(20)</span>}
+        {showEma50 && <span className="text-[#c3e6eb] font-medium text-[10px]">EMA(50)</span>}
         {!isFx && showVolume && <span className="text-slate-400 font-medium text-[10px]">VOL</span>}
       </div>
     </div>

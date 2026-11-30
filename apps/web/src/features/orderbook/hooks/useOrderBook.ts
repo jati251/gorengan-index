@@ -61,7 +61,10 @@ export function useOrderBook() {
 
   const [viewMode, setViewMode] = useState<OrderBookViewMode>("all");
   const [liveDepth, setLiveDepth] = useState<RawLiveDepth | null>(null);
-  const [wsStatus, setWsStatus] = useState<"connecting" | "live" | "closed">("connecting");
+  const [wsState, setWsState] = useState<{
+    symbol: string;
+    status: "connecting" | "live" | "closed";
+  }>({ symbol: "", status: "connecting" });
 
   const activeWsRef = useRef<WebSocket | null>(null);
 
@@ -112,47 +115,61 @@ export function useOrderBook() {
     let attempts = 0;
     let retry: ReturnType<typeof setTimeout> | undefined;
     const connect = () => {
-    if (disposed) return;
-    const ws = new WebSocket(wsUrl);
-    activeWsRef.current = ws;
-
-    ws.onopen = () => {
-      if (activeWsRef.current === ws) {
-        attempts = 0;
-        setWsStatus("live");
+      if (disposed) return;
+      if (attempts > 0) {
+        setWsState({ symbol: binanceSymbol, status: "connecting" });
       }
-    };
+      const ws = new WebSocket(wsUrl);
+      activeWsRef.current = ws;
 
-    ws.onmessage = (event) => {
-      if (activeWsRef.current !== ws) return;
-
-      try {
-        const data = JSON.parse(event.data);
-        if (Array.isArray(data.bids) && Array.isArray(data.asks) && [...data.bids, ...data.asks].every((row: unknown) => Array.isArray(row) && Number.isFinite(Number(row[0])) && Number(row[0]) > 0 && Number.isFinite(Number(row[1])) && Number(row[1]) > 0)) {
-          setLiveDepth({
-            symbol: binanceSymbol,
-            bids: data.bids,
-            asks: data.asks,
-            timestamp: Date.now(),
-          });
+      ws.onopen = () => {
+        if (activeWsRef.current === ws) {
+          attempts = 0;
+          setWsState({ symbol: binanceSymbol, status: "live" });
         }
-      } catch {
-        // Ignore parse error
-      }
-    };
+      };
 
-    ws.onerror = () => {
-      if (activeWsRef.current === ws) {
-        setWsStatus("closed");
-      }
-    };
+      ws.onmessage = (event) => {
+        if (activeWsRef.current !== ws || document.hidden) return;
 
-    ws.onclose = () => {
-      if (!disposed && activeWsRef.current === ws) {
-        setWsStatus("closed");
-        retry = setTimeout(connect, Math.min(30000, 1000 * 2 ** attempts++));
-      }
-    };
+        try {
+          const data = JSON.parse(event.data);
+          if (
+            Array.isArray(data.bids) &&
+            Array.isArray(data.asks) &&
+            [...data.bids, ...data.asks].every(
+              (row: unknown) =>
+                Array.isArray(row) &&
+                Number.isFinite(Number(row[0])) &&
+                Number(row[0]) > 0 &&
+                Number.isFinite(Number(row[1])) &&
+                Number(row[1]) > 0
+            )
+          ) {
+            setLiveDepth({
+              symbol: binanceSymbol,
+              bids: data.bids,
+              asks: data.asks,
+              timestamp: Date.now(),
+            });
+          }
+        } catch {
+          // Ignore parse error
+        }
+      };
+
+      ws.onerror = () => {
+        if (activeWsRef.current === ws && ws.readyState === WebSocket.OPEN) {
+          ws.close();
+        }
+      };
+
+      ws.onclose = () => {
+        if (!disposed && activeWsRef.current === ws) {
+          setWsState({ symbol: binanceSymbol, status: "closed" });
+          retry = setTimeout(connect, Math.min(30000, 1000 * 2 ** attempts++));
+        }
+      };
     };
     connect();
 
@@ -164,9 +181,24 @@ export function useOrderBook() {
     };
   }, [binanceSymbol, isCrypto]);
 
+  // Derive active connection status for the current symbol during render (no sync setState in effect)
+  const effectiveWsStatus = !isCrypto
+    ? "closed"
+    : wsState.symbol === binanceSymbol
+      ? wsState.status
+      : "connecting";
+
   // Compute Bids & Asks directly in render (Rule 2: Don't use useEffect for derived state)
   const { bids, asks, source } = useMemo(() => {
-    if (isCrypto && liveDepth && liveDepth.symbol === binanceSymbol && now - liveDepth.timestamp < 15000 && wsStatus === "live" && liveDepth.bids.length > 0 && liveDepth.asks.length > 0) {
+    if (
+      isCrypto &&
+      liveDepth &&
+      liveDepth.symbol === binanceSymbol &&
+      now - liveDepth.timestamp < 15000 &&
+      effectiveWsStatus === "live" &&
+      liveDepth.bids.length > 0 &&
+      liveDepth.asks.length > 0
+    ) {
       const rawBids = parseRawLevels(liveDepth.bids.slice(0, MAX_LEVELS), false);
       const rawAsks = parseRawLevels(liveDepth.asks.slice(0, MAX_LEVELS), true);
 
@@ -181,8 +213,15 @@ export function useOrderBook() {
       };
     }
 
-    return { bids: [], asks: [], source: isCrypto && wsStatus === "connecting" ? "connecting" as const : "unavailable" as const };
-  }, [isCrypto, liveDepth, binanceSymbol, wsStatus, now]);
+    return {
+      bids: [],
+      asks: [],
+      source:
+        isCrypto && effectiveWsStatus === "connecting"
+          ? ("connecting" as const)
+          : ("unavailable" as const),
+    };
+  }, [isCrypto, liveDepth, binanceSymbol, effectiveWsStatus, now]);
 
   // Computed Spread & Pricing
   const bestBidPrice = bids[0]?.price ?? 0;

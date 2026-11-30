@@ -125,7 +125,8 @@ export function WatchlistSidebar({ symbols, onSelectSymbol, isLoading = false }:
   }, [categoryMatchedSymbols, watchlistSet]);
 
   // 3. Current active base list before trend filter (searching always searches all category symbols)
-  const isSearching = (search.trim() || committedSearch.trim()).length > 0;
+  const activeSearch = search.trim() || committedSearch.trim();
+  const isSearching = activeSearch.length > 0;
   const baseSymbols = (tab === "favorites" && !isSearching) ? categoryFavorites : categoryMatchedSymbols;
 
   // 4. Trend counts (Gainers vs Losers)
@@ -143,38 +144,22 @@ export function WatchlistSidebar({ symbols, onSelectSymbol, isLoading = false }:
   // 5. Final displayed symbols with Gainers/Losers filtering and momentum sorting
   const displayedSymbols = useMemo(() => {
     if (trendFilter === "gainers") {
-      const filtered = baseSymbols
+      return baseSymbols
         .filter((sym) => (tickers[sym.id]?.changePercent24h ?? 0) > 0)
         .sort((a, b) => {
           const chgA = tickers[a.id]?.changePercent24h ?? 0;
           const chgB = tickers[b.id]?.changePercent24h ?? 0;
           return chgB - chgA || a.id.localeCompare(b.id);
         });
-      // Graceful fallback: if no symbols meet strict > 0, sort baseSymbols by change desc so top performers always show
-      return filtered.length > 0
-        ? filtered
-        : [...baseSymbols].sort((a, b) => {
-            const chgA = tickers[a.id]?.changePercent24h ?? 0;
-            const chgB = tickers[b.id]?.changePercent24h ?? 0;
-            return chgB - chgA || a.id.localeCompare(b.id);
-          });
     }
     if (trendFilter === "losers") {
-      const filtered = baseSymbols
+      return baseSymbols
         .filter((sym) => (tickers[sym.id]?.changePercent24h ?? 0) < 0)
         .sort((a, b) => {
           const chgA = tickers[a.id]?.changePercent24h ?? 0;
           const chgB = tickers[b.id]?.changePercent24h ?? 0;
           return chgA - chgB || a.id.localeCompare(b.id);
         });
-      // Graceful fallback: if no symbols meet strict < 0, sort baseSymbols by change asc so biggest droppers always show
-      return filtered.length > 0
-        ? filtered
-        : [...baseSymbols].sort((a, b) => {
-            const chgA = tickers[a.id]?.changePercent24h ?? 0;
-            const chgB = tickers[b.id]?.changePercent24h ?? 0;
-            return chgA - chgB || a.id.localeCompare(b.id);
-          });
     }
     return baseSymbols;
   }, [baseSymbols, trendFilter, tickers]);
@@ -249,7 +234,9 @@ export function WatchlistSidebar({ symbols, onSelectSymbol, isLoading = false }:
                 e.preventDefault();
                 setCommittedSearch(search.trim());
                 setIsDropdownOpen(false);
-              } else if (e.key === "Escape") {
+              } else if (e.key === "Escape" && isDropdownOpen) {
+                e.preventDefault();
+                e.stopPropagation();
                 setIsDropdownOpen(false);
               }
             }}
@@ -262,6 +249,7 @@ export function WatchlistSidebar({ symbols, onSelectSymbol, isLoading = false }:
               </span>
               <button
                 type="button"
+                aria-label="Clear search"
                 onClick={() => {
                   setSearch("");
                   setCommittedSearch("");
@@ -434,8 +422,8 @@ export function WatchlistSidebar({ symbols, onSelectSymbol, isLoading = false }:
               <p className="text-[11px] text-slate-500 max-w-[200px]">
                 {trendFilter !== "all"
                   ? `No markets matching ${trendFilter} right now.`
-                  : committedSearch
-                  ? interpolate(dict.watchlist.emptySearch.desc, { query: committedSearch })
+                  : activeSearch
+                  ? interpolate(dict.watchlist.emptySearch.desc, { query: activeSearch })
                   : dict.marketTable.empty.desc}
               </p>
               {trendFilter !== "all" ? (
@@ -446,7 +434,7 @@ export function WatchlistSidebar({ symbols, onSelectSymbol, isLoading = false }:
                 >
                   Show All ({baseSymbols.length}) Markets
                 </button>
-              ) : committedSearch ? (
+              ) : activeSearch ? (
                 <button
                   type="button"
                   onClick={() => {

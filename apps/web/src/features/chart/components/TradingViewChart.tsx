@@ -153,6 +153,7 @@ export function TradingViewChart({ symbol, className, terminalTheme = false }: T
     refetch,
   } = useCandlesQuery(symbol, selectedTimeframe);
   const candlesDataRef = useRef(candlesData);
+  const isPlaceholderDataRef = useRef(isPlaceholderData);
   const allCandlesRef = useRef<Candle[]>([]);
   const isLoadingOlderRef = useRef<boolean>(false);
   const hasMoreOlderRef = useRef<boolean>(true);
@@ -487,6 +488,7 @@ export function TradingViewChart({ symbol, className, terminalTheme = false }: T
   // Update chart historical data whenever TanStack query resolves or timeframe changes
   useEffect(() => {
     candlesDataRef.current = candlesData;
+    isPlaceholderDataRef.current = isPlaceholderData;
     symbolRef.current = symbol;
     timeframeRef.current = selectedTimeframe;
 
@@ -534,7 +536,7 @@ export function TradingViewChart({ symbol, className, terminalTheme = false }: T
     lastViewKeyRef.current = viewKey;
 
     renderCandlesToSeries(merged, isNewView || upgradedFromSparse);
-  }, [candlesData, symbol, selectedTimeframe, renderCandlesToSeries]);
+  }, [candlesData, isPlaceholderData, symbol, selectedTimeframe, renderCandlesToSeries]);
 
   // Subscribe to realtime live candle stream & tick updates from Zustand store
   useEffect(() => {
@@ -806,7 +808,7 @@ export function TradingViewChart({ symbol, className, terminalTheme = false }: T
 
     return () => {
       // Non-destructively merge the latest live bar into existing full historical cache on switch
-      if (activeBarRef.current && !isPlaceholderData) {
+      if (activeBarRef.current && !isPlaceholderDataRef.current) {
         const finalBar = activeBarRef.current;
         queryClient.setQueryData<{ symbol: string; timeframe: Timeframe; candles: Candle[] }>(
           getCandlesQueryKey(symbol, selectedTimeframe),
@@ -832,7 +834,7 @@ export function TradingViewChart({ symbol, className, terminalTheme = false }: T
       last1sOpenTimeRef.current = 0;
       unsubscribe();
     };
-  }, [symbol, selectedTimeframe, queryClient, isPlaceholderData]);
+  }, [symbol, selectedTimeframe, queryClient]);
 
   const hasLiveFallbackBar = liveFallbackViewKey === `${symbol}:${selectedTimeframe}`;
   const hasCandles = Boolean(candlesData?.candles?.length || hasLiveFallbackBar);

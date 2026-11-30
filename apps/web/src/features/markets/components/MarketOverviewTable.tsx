@@ -18,7 +18,7 @@ import type { MarketSymbol } from "@gorengan/shared";
 import { useMarketStore, type MarketCategory } from "@/stores/marketStore";
 import { useWatchlistStore } from "@/stores/watchlistStore";
 import { formatPrice, formatPercent, formatVolume } from "@/utils/formatters";
-import { formatFxPrice, isFxSymbol } from "@/features/forex";
+import { formatFxPrice, formatPips, getFxMetadata, isFxSymbol } from "@/features/forex";
 import {
   formatEquityPrice,
   getSessionBadgeInfo,
@@ -247,9 +247,10 @@ export function MarketOverviewTable({
   );
 
   // Live search filter applied to category symbols as user types, with fallback to committedSearch
+  const activeSearch = searchQuery.trim() || committedSearch.trim();
   const displaySymbols = useMemo(
-    () => filterSymbolsByQuery(categoryFilteredSymbols, searchQuery.trim() || committedSearch.trim()),
-    [categoryFilteredSymbols, searchQuery, committedSearch]
+    () => filterSymbolsByQuery(categoryFilteredSymbols, activeSearch),
+    [categoryFilteredSymbols, activeSearch]
   );
 
   // Compute table rows during render (no useEffect)
@@ -460,13 +461,13 @@ export function MarketOverviewTable({
   const renderSortIcon = (col: SortColumn) => {
     if (sortColumn === col) {
       return sortDirection === "asc" ? (
-        <ArrowUp className="w-3 h-3 text-emerald-400 shrink-0 inline ml-1" />
+        <ArrowUp aria-hidden="true" className="w-3 h-3 text-emerald-400 shrink-0 inline ml-1" />
       ) : (
-        <ArrowDown className="w-3 h-3 text-emerald-400 shrink-0 inline ml-1" />
+        <ArrowDown aria-hidden="true" className="w-3 h-3 text-emerald-400 shrink-0 inline ml-1" />
       );
     }
     return (
-      <ArrowUpDown className="w-3 h-3 text-slate-500 opacity-40 group-hover/th:opacity-100 shrink-0 inline ml-1 transition-opacity" />
+      <ArrowUpDown aria-hidden="true" className="w-3 h-3 text-slate-500 opacity-40 group-hover/th:opacity-100 shrink-0 inline ml-1 transition-opacity" />
     );
   };
 
@@ -531,6 +532,7 @@ export function MarketOverviewTable({
                 </span>
                 <button
                   type="button"
+                  aria-label="Clear search"
                   onClick={() => {
                     setSearchQuery("");
                     setCommittedSearch("");
@@ -630,88 +632,133 @@ export function MarketOverviewTable({
         className="terminal-table-scroll w-full max-h-[460px] overflow-auto relative"
       >
         <table className="w-full text-left border-collapse text-xs font-mono">
+          <caption className="sr-only">
+            {locale === "id" ? "Daftar pasar dan instrumen" : "Market instruments overview"}
+          </caption>
           <thead className="sticky top-0 z-10 bg-[#3c3f5f] border-b border-[#757e8a]">
             <tr className="text-slate-400 uppercase text-[9.5px] tracking-wider select-none">
-              <th className="py-2.5 px-3 w-10 text-center">Fav</th>
+              <th scope="col" className="py-2.5 px-3 w-10 text-center">Fav</th>
               <th
-                onClick={() => handleSort("symbol")}
+                scope="col"
                 className={clsx(
-                  "py-2.5 px-3 cursor-pointer group/th transition-colors",
+                  "p-0 group/th transition-colors",
                   sortColumn === "symbol" ? "text-emerald-300 font-semibold" : "hover:text-white"
                 )}
-                aria-sort={sortColumn === "symbol" ? (sortDirection === "asc" ? "ascending" : "descending") : "none"}
-                title="Sort by Symbol"
+                aria-sort={sortColumn === "symbol" ? (sortDirection === "asc" ? "ascending" : "descending") : undefined}
               >
-                {dict.marketTable.columns.symbol} {renderSortIcon("symbol")}
+                <button
+                  type="button"
+                  onClick={() => handleSort("symbol")}
+                  className="w-full py-2.5 px-3 text-left uppercase tracking-wider cursor-pointer inline-flex items-center focus-visible:outline-2 focus-visible:outline-emerald-400"
+                >
+                  <span>{dict.marketTable.columns.symbol}</span>
+                  {renderSortIcon("symbol")}
+                </button>
               </th>
-              <th className="py-2.5 px-3 hidden md:table-cell">Type</th>
+              <th scope="col" className="py-2.5 px-3 hidden md:table-cell">Type</th>
               <th
-                onClick={() => handleSort("price")}
+                scope="col"
                 className={clsx(
-                  "py-2.5 px-3 text-right cursor-pointer group/th transition-colors",
+                  "p-0 text-right group/th transition-colors",
                   sortColumn === "price" ? "text-emerald-300 font-semibold" : "hover:text-white"
                 )}
-                aria-sort={sortColumn === "price" ? (sortDirection === "asc" ? "ascending" : "descending") : "none"}
-                title="Sort by Last Price"
+                aria-sort={sortColumn === "price" ? (sortDirection === "asc" ? "ascending" : "descending") : undefined}
               >
-                {dict.marketTable.columns.price} {renderSortIcon("price")}
+                <button
+                  type="button"
+                  onClick={() => handleSort("price")}
+                  className="w-full py-2.5 px-3 text-right uppercase tracking-wider cursor-pointer inline-flex items-center justify-end focus-visible:outline-2 focus-visible:outline-emerald-400"
+                >
+                  <span>{dict.marketTable.columns.price}</span>
+                  {renderSortIcon("price")}
+                </button>
               </th>
               <th
-                onClick={() => handleSort("change")}
+                scope="col"
                 className={clsx(
-                  "py-2.5 px-3 text-right cursor-pointer group/th transition-colors",
+                  "p-0 text-right group/th transition-colors",
                   sortColumn === "change" ? "text-emerald-300 font-semibold" : "hover:text-white"
                 )}
-                aria-sort={sortColumn === "change" ? (sortDirection === "asc" ? "ascending" : "descending") : "none"}
-                title="Sort by 24h Change %"
+                aria-sort={sortColumn === "change" ? (sortDirection === "asc" ? "ascending" : "descending") : undefined}
               >
-                {dict.marketTable.columns.change24h} {renderSortIcon("change")}
+                <button
+                  type="button"
+                  onClick={() => handleSort("change")}
+                  className="w-full py-2.5 px-3 text-right uppercase tracking-wider cursor-pointer inline-flex items-center justify-end focus-visible:outline-2 focus-visible:outline-emerald-400"
+                >
+                  <span>{dict.marketTable.columns.change24h}</span>
+                  {renderSortIcon("change")}
+                </button>
               </th>
               <th
-                onClick={() => handleSort("range")}
+                scope="col"
                 className={clsx(
-                  "py-2.5 px-3 text-center hidden md:table-cell cursor-pointer group/th transition-colors",
+                  "p-0 text-center hidden md:table-cell group/th transition-colors",
                   sortColumn === "range" ? "text-emerald-300 font-semibold" : "hover:text-white"
                 )}
-                aria-sort={sortColumn === "range" ? (sortDirection === "asc" ? "ascending" : "descending") : "none"}
-                title="Sort by 24h Range"
+                aria-sort={sortColumn === "range" ? (sortDirection === "asc" ? "ascending" : "descending") : undefined}
               >
-                {dict.marketTable.columns.range} {renderSortIcon("range")}
+                <button
+                  type="button"
+                  onClick={() => handleSort("range")}
+                  className="w-full py-2.5 px-3 text-center uppercase tracking-wider cursor-pointer inline-flex items-center justify-center focus-visible:outline-2 focus-visible:outline-emerald-400"
+                >
+                  <span>{dict.marketTable.columns.range}</span>
+                  {renderSortIcon("range")}
+                </button>
               </th>
               <th
-                onClick={() => handleSort("high")}
+                scope="col"
                 className={clsx(
-                  "py-2.5 px-3 text-right hidden lg:table-cell cursor-pointer group/th transition-colors",
+                  "p-0 text-right hidden lg:table-cell group/th transition-colors",
                   sortColumn === "high" ? "text-emerald-300 font-semibold" : "hover:text-white"
                 )}
-                aria-sort={sortColumn === "high" ? (sortDirection === "asc" ? "ascending" : "descending") : "none"}
-                title="Sort by 24h High"
+                aria-sort={sortColumn === "high" ? (sortDirection === "asc" ? "ascending" : "descending") : undefined}
               >
-                {dict.marketTable.columns.high24h} {renderSortIcon("high")}
+                <button
+                  type="button"
+                  onClick={() => handleSort("high")}
+                  className="w-full py-2.5 px-3 text-right uppercase tracking-wider cursor-pointer inline-flex items-center justify-end focus-visible:outline-2 focus-visible:outline-emerald-400"
+                >
+                  <span>{dict.marketTable.columns.high24h}</span>
+                  {renderSortIcon("high")}
+                </button>
               </th>
               <th
-                onClick={() => handleSort("low")}
+                scope="col"
                 className={clsx(
-                  "py-2.5 px-3 text-right hidden lg:table-cell cursor-pointer group/th transition-colors",
+                  "p-0 text-right hidden lg:table-cell group/th transition-colors",
                   sortColumn === "low" ? "text-emerald-300 font-semibold" : "hover:text-white"
                 )}
-                aria-sort={sortColumn === "low" ? (sortDirection === "asc" ? "ascending" : "descending") : "none"}
-                title="Sort by 24h Low"
+                aria-sort={sortColumn === "low" ? (sortDirection === "asc" ? "ascending" : "descending") : undefined}
               >
-                {dict.marketTable.columns.low24h} {renderSortIcon("low")}
+                <button
+                  type="button"
+                  onClick={() => handleSort("low")}
+                  className="w-full py-2.5 px-3 text-right uppercase tracking-wider cursor-pointer inline-flex items-center justify-end focus-visible:outline-2 focus-visible:outline-emerald-400"
+                >
+                  <span>{dict.marketTable.columns.low24h}</span>
+                  {renderSortIcon("low")}
+                </button>
               </th>
               <th
-                onClick={() => handleSort("volume")}
+                scope="col"
                 className={clsx(
-                  "py-2.5 px-3 text-right hidden md:table-cell cursor-pointer group/th transition-colors",
+                  "p-0 text-right hidden md:table-cell group/th transition-colors",
                   sortColumn === "volume" ? "text-emerald-300 font-semibold" : "hover:text-white"
                 )}
-                aria-sort={sortColumn === "volume" ? (sortDirection === "asc" ? "ascending" : "descending") : "none"}
-                title="Sort by 24h Volume / Spread"
+                aria-sort={sortColumn === "volume" ? (sortDirection === "asc" ? "ascending" : "descending") : undefined}
               >
-                {selectedCategory === "fx" ? "Spread" : dict.marketTable.columns.volume24h} {renderSortIcon("volume")}
+                <button
+                  type="button"
+                  onClick={() => handleSort("volume")}
+                  className="w-full py-2.5 px-3 text-right uppercase tracking-wider cursor-pointer inline-flex items-center justify-end focus-visible:outline-2 focus-visible:outline-emerald-400"
+                >
+                  <span>{selectedCategory === "fx" ? "Spread" : dict.marketTable.columns.volume24h}</span>
+                  {renderSortIcon("volume")}
+                </button>
               </th>
-              <th className="py-2.5 px-3 text-center hidden md:table-cell">Source</th>
+              <th scope="col" className="py-2.5 px-3 text-center hidden md:table-cell">Source</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-white/[0.04]">
@@ -726,11 +773,11 @@ export function MarketOverviewTable({
                       {dict.marketTable.empty.title}
                     </span>
                     <p className="text-xs text-slate-500 max-w-sm">
-                      {committedSearch
-                        ? interpolate(dict.watchlist.emptySearch.desc, { query: committedSearch })
+                      {activeSearch
+                        ? interpolate(dict.watchlist.emptySearch.desc, { query: activeSearch })
                         : dict.marketTable.empty.desc}
                     </p>
-                    {committedSearch && (
+                    {activeSearch && (
                       <button
                         type="button"
                         onClick={() => {
@@ -922,7 +969,9 @@ export function MarketOverviewTable({
                     <td className="py-3 px-3 text-right text-slate-300 tabular-nums hidden md:table-cell">
                       {isFx ? (
                         <span className="text-amber-400 font-semibold">
-                          {ticker?.spreadPips ? `${ticker.spreadPips} pip` : "0.8 pip"}
+                          {ticker?.spreadPips != null
+                            ? `${ticker.spreadPips} pip`
+                            : formatPips(ticker?.spread, getFxMetadata(symbol.id)?.pipSize ?? 0.0001)}
                         </span>
                       ) : isUs || isId ? (
                         `${formatVolume(ticker?.volume24h)} vol`

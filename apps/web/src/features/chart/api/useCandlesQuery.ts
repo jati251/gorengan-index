@@ -127,11 +127,15 @@ export function prefetchCandles(
 
   void queryClient.prefetchQuery({
     queryKey: key,
-    queryFn: () =>
-      apiGet<CandlesResponse>(`/candles/${encodeURIComponent(symbol)}`, {
-        timeframe,
-        limit: 1000,
-      }),
+    queryFn: ({ signal }) =>
+      apiGet<CandlesResponse>(
+        `/candles/${encodeURIComponent(symbol)}`,
+        {
+          timeframe,
+          limit: 1000,
+        },
+        signal
+      ),
     staleTime: 30_000,
   });
 }
@@ -164,13 +168,17 @@ function scheduleAdjacentTimeframeWarmup(
 export function useCandlesQuery(symbol: string, timeframe: Timeframe = "1m") {
   const queryClient = useQueryClient();
 
-  return useQuery({
+  return useQuery<CandlesResponse>({
     queryKey: getCandlesQueryKey(symbol, timeframe),
-    queryFn: async () => {
-      const res = await apiGet<CandlesResponse>(`/candles/${encodeURIComponent(symbol)}`, {
-        timeframe,
-        limit: 1000,
-      });
+    queryFn: async ({ signal }) => {
+      const res = await apiGet<CandlesResponse>(
+        `/candles/${encodeURIComponent(symbol)}`,
+        {
+          timeframe,
+          limit: 1000,
+        },
+        signal
+      );
       scheduleAdjacentTimeframeWarmup(queryClient, symbol, timeframe);
       return res;
     },

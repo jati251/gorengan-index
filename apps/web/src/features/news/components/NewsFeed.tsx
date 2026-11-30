@@ -134,9 +134,11 @@ export function NewsFeed() {
           )}
         </div>
         <button
+          type="button"
           onClick={() => refetch()}
           disabled={isFetching}
           className="min-h-10 min-w-10 flex items-center justify-center hover:bg-white/[0.08] transition-colors cursor-pointer disabled:opacity-50"
+          aria-label="Refresh news"
           title="Refresh news"
         >
           <RefreshCw

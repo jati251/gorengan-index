@@ -127,7 +127,11 @@ export function WhaleRadarPanel() {
       </div>
 
       {/* Tab Switcher */}
-      <div className="flex flex-wrap items-center gap-2 p-1.5 rounded-xl bg-zinc-950/80 border border-zinc-800/80 max-w-4xl">
+      <div
+        role="tablist"
+        aria-label={id ? "Kategori radar" : "Radar categories"}
+        className="flex flex-wrap items-center gap-2 p-1.5 rounded-xl bg-zinc-950/80 border border-zinc-800/80 max-w-4xl"
+      >
         {tabItems.map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
@@ -135,6 +139,8 @@ export function WhaleRadarPanel() {
             <button
               key={tab.id}
               type="button"
+              role="tab"
+              aria-selected={isActive}
               onClick={() => setActiveTab(tab.id)}
               className={`relative flex-1 min-w-[125px] flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-bold transition-colors cursor-pointer select-none ${
                 isActive
@@ -142,7 +148,7 @@ export function WhaleRadarPanel() {
                   : "text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900/60"
               }`}
             >
-              <Icon size={15} />
+              <Icon size={15} aria-hidden="true" />
               <span>{tab.label}</span>
             </button>
           );

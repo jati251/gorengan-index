@@ -6,8 +6,8 @@ import type { MarketsResponse } from "@gorengan/shared";
 export function useMarketsQuery() {
   return useQuery({
     queryKey: ["markets"],
-    queryFn: async () => {
-      const res = await apiGet<MarketsResponse>("/markets");
+    queryFn: async ({ signal }) => {
+      const res = await apiGet<MarketsResponse>("/markets", undefined, signal);
       if (res?.markets && res.markets.length > 0) {
         useMarketStore.getState().setTickers(res.markets);
       }

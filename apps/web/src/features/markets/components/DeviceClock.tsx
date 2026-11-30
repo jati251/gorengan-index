@@ -20,7 +20,7 @@ function getSnapshot() {
   const sign = offsetMin >= 0 ? "+" : "-";
   const hours = Math.floor(Math.abs(offsetMin) / 60);
   const mins = Math.abs(offsetMin) % 60;
-  const tzStr = mins > 0 ? `UTC${sign}${hours}:${mins}` : `UTC${sign}${hours}`;
+  const tzStr = mins > 0 ? `UTC${sign}${hours}:${String(mins).padStart(2, "0")}` : `UTC${sign}${hours}`;
   return `${timeStr}|${tzStr}`;
 }
 

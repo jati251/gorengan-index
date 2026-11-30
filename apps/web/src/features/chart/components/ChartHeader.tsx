@@ -359,6 +359,8 @@ export function ChartHeader() {
         {/* Indicator Toggles */}
         <div className="flex items-center gap-1 bg-[#2a2839] p-1 rounded-md border border-slate-800/80 text-[11px]">
           <button
+            type="button"
+            aria-pressed={showEma20}
             onClick={toggleEma20}
             className={clsx(
               "px-2 py-0.5 rounded transition-all cursor-pointer font-medium",
@@ -370,6 +372,8 @@ export function ChartHeader() {
             EMA 20
           </button>
           <button
+            type="button"
+            aria-pressed={showEma50}
             onClick={toggleEma50}
             className={clsx(
               "px-2 py-0.5 rounded transition-all cursor-pointer font-medium",

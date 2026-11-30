@@ -9,7 +9,8 @@ export class ApiError extends Error {
 
 export async function apiGet<T>(
   endpoint: string,
-  params?: Record<string, string | number | undefined>
+  params?: Record<string, string | number | undefined>,
+  signal?: AbortSignal
 ): Promise<T> {
   const base = ENV.API_BASE_URL.replace(/\/$/, "");
   const cleanEndpoint = endpoint.startsWith("/") ? endpoint : `/${endpoint}`;
@@ -27,9 +28,10 @@ export async function apiGet<T>(
     if (query) url += `?${query}`;
   }
 
+  const timeoutSignal = AbortSignal.timeout(12_000);
   const res = await fetch(url, {
     method: "GET",
-    signal: AbortSignal.timeout(12_000),
+    signal: signal ? AbortSignal.any([signal, timeoutSignal]) : timeoutSignal,
     headers: {
       Accept: "application/json",
     },

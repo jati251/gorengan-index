@@ -323,9 +323,11 @@ export const useMarketStore = create<MarketStore>((set, get) => ({
   setSelectedTimeframe: (timeframe) => set({ selectedTimeframe: timeframe }),
 
   setSnapshot: (tickers, candles, status) => {
-    get().setTickers(Object.values(tickers));
+    get().applyRealtimeBatch({
+      tickers: Object.values(tickers),
+      candles: Object.values(candles),
+    });
     set((state) => ({
-      candles: { ...state.candles, ...candles },
       providerStatus: status ?? state.providerStatus,
       lastEventAt: Date.now(),
     }));

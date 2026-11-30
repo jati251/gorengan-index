@@ -1,6 +1,6 @@
 // Gorengan Index Minimal Service Worker for PWA installation
-const CACHE_NAME = "gorengan-cache-v2";
-const PRECACHE_ASSETS = ["/manifest.json"];
+const CACHE_NAME = "gorengan-cache-v3";
+const PRECACHE_ASSETS = ["/manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

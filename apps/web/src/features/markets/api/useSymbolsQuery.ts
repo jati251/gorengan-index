@@ -5,7 +5,7 @@ import type { SymbolsResponse } from "@gorengan/shared";
 export function useSymbolsQuery() {
   return useQuery({
     queryKey: ["symbols"],
-    queryFn: () => apiGet<SymbolsResponse>("/symbols"),
+    queryFn: ({ signal }) => apiGet<SymbolsResponse>("/symbols", undefined, signal),
     staleTime: 60 * 1000,
   });
 }

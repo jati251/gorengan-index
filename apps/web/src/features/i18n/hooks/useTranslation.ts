@@ -1,8 +1,10 @@
-import { useCallback } from "react";
+import { createContext, useCallback, useContext } from "react";
 import { useLocaleStore } from "../stores/localeStore";
 import { id } from "../locales/id";
 import { en } from "../locales/en";
 import type { Locale, TranslationSchema } from "../types";
+
+export const InitialLocaleContext = createContext<Locale>("en");
 
 const dictionaries: Record<Locale, TranslationSchema> = {
   id,
@@ -21,9 +23,11 @@ export function interpolate(
 }
 
 export function useTranslation() {
-  const locale = useLocaleStore((s) => s.locale);
+  const initialLocale = useContext(InitialLocaleContext);
+  const storedLocale = useLocaleStore((s) => s.locale);
   const setLocale = useLocaleStore((s) => s.setLocale);
 
+  const locale: Locale = storedLocale ?? initialLocale;
   const dict = dictionaries[locale] || en;
 
   const t = useCallback(

@@ -62,6 +62,7 @@ const MarketMovers = dynamic(
 );
 
 const widgetIcons = { whaleRadar: Radar, cryptoIntel: Activity, calculator: Calculator, overview: LayoutGrid, chart: CandlestickChart, analysis: Activity, prediction: ChartNoAxesCombined, composition: PieChart, markets: BarChart3, orderbook: Layers3, pulse: Activity, news: Newspaper };
+const symbolAwareTabs = new Set<WidgetKind>(["overview", "chart", "analysis", "prediction", "orderbook", "pulse", "cryptoIntel"]);
 const compactQuery = "(max-width: 1199px)";
 const subscribeCompact = (callback: () => void) => {
   const query = window.matchMedia(compactQuery);
@@ -79,7 +80,6 @@ export default function TerminalPage() {
   useMarketsQuery();
   useTerminalWebSocket(symbolIds, { isThrottled: true, throttleMs: isCompact ? 250 : 100 });
   const symbol = useMarketStore((state) => state.selectedSymbol);
-  const category = useMarketStore((state) => state.selectedCategory);
   const { tabs, active, focus, open, close, toggleFocus } = useWorkspaceStore();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -127,6 +127,26 @@ export default function TerminalPage() {
     : { calculator: "Convert currencies and simulate trade outcomes.", overview: "Markets, signals and price action in one workspace.", chart: "Price action and volume for your selected instrument.", analysis: "Read the trend, momentum and historical price range.", prediction: "Explore price scenarios based on historical candles.", composition: "Explore instrument distribution and market breadth.", markets: "Find instruments and build your watchlist.", orderbook: "Inspect bids and asks for your selected instrument.", pulse: "Instrument statistics and market sentiment.", news: "Follow the stories moving the markets." }) };
 
   const openChart = () => { open("chart"); symbolDialog.current?.close(); };
+  const handleSymbolPick = () => {
+    symbolDialog.current?.close();
+    if (!symbolAwareTabs.has(useWorkspaceStore.getState().active)) {
+      open("chart");
+    }
+  };
+  const handleDialogBackdropClick = (event: React.MouseEvent<HTMLDialogElement>) => {
+    if ("closedBy" in HTMLDialogElement.prototype) return;
+    const dialog = symbolDialog.current;
+    if (!dialog || event.target !== dialog) return;
+    const rect = dialog.getBoundingClientRect();
+    const isInsideDialog =
+      rect.top <= event.clientY &&
+      event.clientY <= rect.top + rect.height &&
+      rect.left <= event.clientX &&
+      event.clientX <= rect.left + rect.width;
+    if (!isInsideDialog) {
+      dialog.close();
+    }
+  };
   const switchTab = (kind: WidgetKind) => {
     open(kind);
     setMenuOpen(false);
@@ -166,7 +186,7 @@ export default function TerminalPage() {
     </div>
 
     <div className="workspace-grid">
-      {!isCompact && <aside className="watch-panel"><div className="watch-panel-heading"><PanelLeft size={15} /><h2>Watchlist</h2><span>{symbols.length}</span></div><WatchlistSidebar isLoading={isLoading} key={category} symbols={symbols} onSelectSymbol={openChart} /></aside>}
+      {!isCompact && <aside className="watch-panel"><div className="watch-panel-heading"><PanelLeft size={15} /><h2>Watchlist</h2><span>{symbols.length}</span></div><WatchlistSidebar isLoading={isLoading} symbols={symbols} onSelectSymbol={handleSymbolPick} /></aside>}
       <section id="workspace-panel" role="tabpanel" aria-labelledby={`workspace-tab-${active}`} className="workspace-content">
         <p className="workspace-description">{descriptions[active]}</p>
         {isError && <div className="desk-data-note" role="status"><span>{id ? "Daftar instrumen cadangan digunakan." : "Using the fallback instrument list."}</span><button type="button" onClick={() => refetchSymbols()}>{id ? "Muat ulang daftar" : "Reload instruments"}</button></div>}
@@ -189,8 +209,14 @@ export default function TerminalPage() {
         ? <section className="desk-panel"><div className="desk-panel-head"><div><span className="desk-eyebrow">{symbol}</span><h2>{labels.pulse}</h2></div></div><div className="desk-panel-body"><MarketStats /><SentimentGauge /></div></section>
         : <>{active === "chart" ? <section className="desk-panel context-orderbook"><div className="desk-panel-head"><h2>{labels.orderbook}</h2></div><OrderBook className="flex-1 min-h-0" /></section> : <MarketComposition symbols={symbols} compact loading={isLoading} />}<MarketMovers symbols={symbols} onSelect={openChart} /></>}</aside>}
     </div>
-    <dialog ref={symbolDialog} className="desk-symbol-dialog" aria-labelledby="symbol-dialog-title" onClick={(event) => { if (event.target === event.currentTarget) symbolDialog.current?.close(); }}>
-      <div className="desk-dialog-content"><div className="desk-panel-head"><div><span className="desk-eyebrow">{id ? "Cari dan pantau" : "Search and track"}</span><h2 id="symbol-dialog-title">{id ? "Pilih instrumen" : "Choose instrument"}</h2></div><button type="button" className="desk-icon-button" aria-label={id ? "Tutup pencarian" : "Close search"} onClick={() => symbolDialog.current?.close()}><X size={18} /></button></div><WatchlistSidebar isLoading={isLoading} key={category} symbols={symbols} onSelectSymbol={openChart} /></div>
+    <dialog
+      ref={symbolDialog}
+      {...({ closedby: "any" } as Record<string, string>)}
+      className="desk-symbol-dialog"
+      aria-labelledby="symbol-dialog-title"
+      onClick={handleDialogBackdropClick}
+    >
+      <div className="desk-dialog-content"><div className="desk-panel-head"><div><span className="desk-eyebrow">{id ? "Cari dan pantau" : "Search and track"}</span><h2 id="symbol-dialog-title">{id ? "Pilih instrumen" : "Choose instrument"}</h2></div><button type="button" className="desk-icon-button" aria-label={id ? "Tutup pencarian" : "Close search"} onClick={() => symbolDialog.current?.close()}><X size={18} /></button></div><WatchlistSidebar isLoading={isLoading} symbols={symbols} onSelectSymbol={handleSymbolPick} /></div>
     </dialog>
     <BottomStickyTickerTape />
   </main>;

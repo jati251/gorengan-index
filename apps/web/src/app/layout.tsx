@@ -236,7 +236,7 @@ export default async function RootLayout({
         />
       </head>
       <body className="bg-[#2a2839] text-slate-200 antialiased min-h-screen">
-        <Providers>
+        <Providers initialLocale={locale}>
           <PwaRegister />
           {children}
         </Providers>

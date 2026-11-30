@@ -40,7 +40,6 @@ export function LanguageSwitcher({
       )}
       <button
         type="button"
-        role="button"
         aria-pressed={locale === "en"}
         onClick={() => handleSelect("en")}
         className={clsx(
@@ -57,7 +56,6 @@ export function LanguageSwitcher({
       </span>
       <button
         type="button"
-        role="button"
         aria-pressed={locale === "id"}
         onClick={() => handleSelect("id")}
         className={clsx(

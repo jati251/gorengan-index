@@ -49,6 +49,8 @@ export function TimeframeSelector() {
         return (
           <button
             key={tf.value}
+            type="button"
+            aria-pressed={isSelected}
             onMouseEnter={() => {
               if (!isSelected) {
                 prefetchCandles(queryClient, selectedSymbol, tf.value);

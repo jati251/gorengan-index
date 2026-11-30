@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { CandlesResponse } from "@gorengan/shared";
 import { apiGet } from "@/services/apiClient";
+import { getCandlesQueryKey } from "@/features/chart/api/useCandlesQuery";
 import { useMarketStore } from "@/stores/marketStore";
 import { analyzeCandles, cleanCandles } from "../utils/analysis";
 
@@ -11,8 +12,14 @@ export function useAnalysis() {
   const symbol = useMarketStore((s) => s.selectedSymbol);
   const timeframe = useMarketStore((s) => s.selectedTimeframe);
   const query = useQuery({
-    queryKey: ["candles", symbol, timeframe],
-    queryFn: () => apiGet<CandlesResponse>(`/candles/${encodeURIComponent(symbol)}`, { timeframe, limit: 1000 }),
+    queryKey: getCandlesQueryKey(symbol, timeframe),
+    queryFn: ({ signal }) =>
+      apiGet<CandlesResponse>(
+        `/candles/${encodeURIComponent(symbol)}`,
+        { timeframe, limit: 1000 },
+        signal
+      ),
+    enabled: Boolean(symbol),
     staleTime: 30_000,
     gcTime: 10 * 60 * 1000,
     refetchInterval: 30_000,

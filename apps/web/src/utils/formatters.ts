@@ -96,7 +96,7 @@ export function getDeviceTimezoneOffset(): string {
     const sign = offsetMin >= 0 ? "+" : "-";
     const hours = Math.floor(Math.abs(offsetMin) / 60);
     const mins = Math.abs(offsetMin) % 60;
-    return mins > 0 ? `UTC${sign}${hours}:${mins}` : `UTC${sign}${hours}`;
+    return mins > 0 ? `UTC${sign}${hours}:${String(mins).padStart(2, "0")}` : `UTC${sign}${hours}`;
   } catch {
     return "UTC";
   }
@@ -107,7 +107,9 @@ export function getDeviceTimezoneOffset(): string {
  */
 export function timeAgo(dateStr: string, locale: "en" | "id" = "en"): string {
   try {
-    const diff = Date.now() - new Date(dateStr).getTime();
+    const parsedTs = new Date(dateStr).getTime();
+    if (!Number.isFinite(parsedTs)) return "—";
+    const diff = Math.max(0, Date.now() - parsedTs);
     const mins = Math.floor(diff / 60000);
     const isId = locale === "id";
 
