@@ -21,6 +21,7 @@ const nextConfig: NextConfig = {
   compress: true,
   transpilePackages: ["@gorengan/shared"],
   experimental: {
+    agentUpgrade: "security",
     optimizePackageImports: ["lucide-react", "@tanstack/react-query"],
   },
   images: {
