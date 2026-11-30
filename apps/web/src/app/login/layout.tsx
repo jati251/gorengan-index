@@ -1,9 +1,32 @@
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
+import {
+  SITE_NAME,
+  SITE_URL,
+  buildOgImages,
+  buildTwitterImages,
+  detectPreferredLocale,
+} from "@/config/seo";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const cookieStore = await cookies();
-  const isId = cookieStore.get("NEXT_LOCALE")?.value === "id";
+  const [cookieStore, headerStore] = await Promise.all([cookies(), headers()]);
+  const isId =
+    detectPreferredLocale(
+      cookieStore.get("NEXT_LOCALE")?.value,
+      headerStore.get("accept-language")
+    ) === "id";
+
+  const socialTitle = isId
+    ? "Gorengan Index — Screener Saham IDX, Crypto & FX Real-Time"
+    : "Gorengan Index — Real-Time IDX Stock, Crypto & FX Screener";
+
+  const socialDescription = isId
+    ? "Pantau saham gorengan IDX, crypto, forex & US stocks secara real-time dengan candlestick chart, live orderbook, dan watchlist pribadi."
+    : "Track volatile IDX stocks, crypto, forex, and US stocks in real-time with live candlestick charts, orderbook, and personal watchlist.";
+
+  const ogAlt = isId
+    ? "Gorengan Index — Screener & Terminal Trading Real-Time"
+    : "Gorengan Index — Real-Time Trading Terminal & Screener";
 
   return {
     title: isId ? "Masuk ke Akun Trading Workspace" : "Sign In to Trading Workspace",
@@ -18,22 +41,18 @@ export async function generateMetadata(): Promise<Metadata> {
       follow: true,
     },
     openGraph: {
-      title: isId
-        ? "Masuk ke Gorengan Index Trading Workspace"
-        : "Sign In to Gorengan Index Trading Workspace",
-      description: isId
-        ? "Akses watchlist pribadi, pantau saham gorengan IDX, crypto, dan forex secara personal."
-        : "Access your personal watchlist and real-time IDX, crypto, and forex terminal.",
-      url: "https://gorengan-index.cekcok.my.id/login",
+      title: socialTitle,
+      description: socialDescription,
+      url: `${SITE_URL}/login`,
+      siteName: SITE_NAME,
       type: "website",
-      images: [
-        {
-          url: "/og-image.png",
-          width: 1200,
-          height: 630,
-          alt: "Gorengan Index Login Portal",
-        },
-      ],
+      images: buildOgImages(ogAlt),
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: socialTitle,
+      description: socialDescription,
+      images: buildTwitterImages(ogAlt),
     },
   };
 }

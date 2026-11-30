@@ -1,54 +1,75 @@
 import type { Metadata, Viewport } from "next";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import "@fontsource/press-start-2p/latin-400.css";
 import "@fontsource/vt323/latin-400.css";
 import "./globals.css";
 import { Providers } from "./providers";
 import PwaRegister from "@/components/PwaRegister";
-
-const BASE_URL = "https://gorengan-index.cekcok.my.id";
+import {
+  OG_IMAGE_URL,
+  SITE_NAME,
+  SITE_THEME_COLOR,
+  SITE_URL,
+  buildOgImages,
+  buildTwitterImages,
+  detectPreferredLocale,
+} from "@/config/seo";
 
 export const viewport: Viewport = {
-  themeColor: "#2a2839",
+  themeColor: SITE_THEME_COLOR,
+  colorScheme: "dark",
   width: "device-width",
   initialScale: 1,
 };
 
 export async function generateMetadata(): Promise<Metadata> {
-  const cookieStore = await cookies();
-  const locale = cookieStore.get("NEXT_LOCALE")?.value === "id" ? "id" : "en";
+  const [cookieStore, headerStore] = await Promise.all([cookies(), headers()]);
+  const locale = detectPreferredLocale(
+    cookieStore.get("NEXT_LOCALE")?.value,
+    headerStore.get("accept-language")
+  );
 
   const isId = locale === "id";
 
   const titleDefault = isId
-    ? "Gorengan Index | Screener Saham IDX, Crypto & FX Real-Time Terminal"
-    : "Gorengan Index | Real-Time IDX Stock, Crypto & FX Screener Terminal";
-
-  const description = isId
-    ? "Pantau saham gorengan IDX, crypto, forex, dan US stocks secara real-time tanpa delay. Live TradingView candlestick chart, market screener, orderbook intelligence, dan sentimen pasar terlengkap di Indonesia."
-    : "Track volatile IDX stocks, crypto, forex, and US stocks in real-time without delay. Live TradingView candlestick charts, screener, and market sentiment.";
-
-  const ogTitle = isId
     ? "Gorengan Index | Screener Saham IDX, Crypto & FX Real-Time"
     : "Gorengan Index | Real-Time IDX Stock, Crypto & FX Screener";
 
+  const description = isId
+    ? "Pantau saham gorengan IDX, crypto, forex, dan US stocks secara real-time tanpa delay. Live candlestick chart, market screener, orderbook & sentimen pasar."
+    : "Track volatile IDX stocks, crypto, forex, and US stocks in real-time. Live candlestick charts, market screener, live orderbook, and market sentiment.";
+
+  const ogTitle = isId
+    ? "Gorengan Index — Screener Saham IDX, Crypto & FX Real-Time"
+    : "Gorengan Index — Real-Time IDX Stock, Crypto & FX Screener";
+
   const ogDesc = isId
-    ? "Platform screener & terminal trading real-time untuk saham gorengan IDX, crypto, forex, dan US stocks. Dilengkapi candlestick TradingView & live orderbook."
-    : "Real-time screener & trading terminal for volatile IDX stocks, crypto, forex, and US stocks. Powered by TradingView candlesticks & live order flow.";
+    ? "Screener & terminal trading real-time untuk saham gorengan IDX, crypto, forex & US stocks dengan candlestick chart & orderbook live."
+    : "Real-time screener & trading terminal for volatile IDX stocks, crypto, forex, and US stocks with live candlestick charts & orderbook.";
+
+  const ogAlt = isId
+    ? "Gorengan Index — Papan Pasar Real-Time IDX, Crypto, Forex & Saham US"
+    : "Gorengan Index — Real-Time IDX, Crypto, Forex & US Stock Screener";
 
   return {
-    metadataBase: new URL(BASE_URL),
+    metadataBase: new URL(SITE_URL),
     title: {
       default: titleDefault,
-      template: "%s | Gorengan Index",
+      template: `%s | ${SITE_NAME}`,
     },
     description,
-    applicationName: "Gorengan Index",
+    applicationName: SITE_NAME,
     category: "Finance",
     classification: "Financial Markets, Stock Screener & Trading Tools",
-    authors: [{ name: "Gorengan Index Team", url: BASE_URL }],
-    creator: "Gorengan Index",
-    publisher: "Gorengan Index",
+    referrer: "origin-when-cross-origin",
+    formatDetection: {
+      telephone: false,
+      email: false,
+      address: false,
+    },
+    authors: [{ name: `${SITE_NAME} Team`, url: SITE_URL }],
+    creator: SITE_NAME,
+    publisher: SITE_NAME,
     keywords: isId
       ? [
           "saham gorengan",
@@ -94,25 +115,17 @@ export async function generateMetadata(): Promise<Metadata> {
       type: "website",
       locale: isId ? "id_ID" : "en_US",
       alternateLocale: isId ? ["en_US"] : ["id_ID"],
-      url: BASE_URL,
-      siteName: "Gorengan Index",
+      url: SITE_URL,
+      siteName: SITE_NAME,
       title: ogTitle,
       description: ogDesc,
-      images: [
-        {
-          url: "/og-image.png",
-          width: 1200,
-          height: 630,
-          alt: "Gorengan Index",
-          type: "image/png",
-        },
-      ],
+      images: buildOgImages(ogAlt),
     },
     twitter: {
       card: "summary_large_image",
       title: ogTitle,
       description: ogDesc,
-      images: ["/og-image.png"],
+      images: buildTwitterImages(ogAlt),
       creator: "@gorenganindex",
       site: "@gorenganindex",
     },
@@ -131,17 +144,23 @@ export async function generateMetadata(): Promise<Metadata> {
     appleWebApp: {
       capable: true,
       statusBarStyle: "black-translucent",
-      title: "Gorengan Index",
+      title: SITE_NAME,
     },
     icons: {
       icon: [
+        { url: "/favicon.ico", sizes: "any" },
+        { url: "/favicon-16x16.png", sizes: "16x16", type: "image/png" },
         { url: "/favicon-32x32.png", sizes: "32x32", type: "image/png" },
         { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
         { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
       ],
+      shortcut: ["/favicon.ico"],
       apple: [
         { url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
       ],
+    },
+    other: {
+      "msapplication-TileColor": SITE_THEME_COLOR,
     },
   };
 }
@@ -151,9 +170,11 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const cookieStore = await cookies();
-  const localeCookie = cookieStore.get("NEXT_LOCALE")?.value;
-  const locale = localeCookie === "id" ? "id" : "en";
+  const [cookieStore, headerStore] = await Promise.all([cookies(), headers()]);
+  const locale = detectPreferredLocale(
+    cookieStore.get("NEXT_LOCALE")?.value,
+    headerStore.get("accept-language")
+  );
   const isId = locale === "id";
 
   const jsonLdGraph = {
@@ -161,42 +182,45 @@ export default async function RootLayout({
     "@graph": [
       {
         "@type": "Organization",
-        "@id": `${BASE_URL}/#organization`,
-        name: "Gorengan Index",
-        url: BASE_URL,
+        "@id": `${SITE_URL}/#organization`,
+        name: SITE_NAME,
+        url: SITE_URL,
         logo: {
           "@type": "ImageObject",
-          url: `${BASE_URL}/icon-512.png`,
+          url: `${SITE_URL}/icon-512.png`,
           width: 512,
           height: 512,
         },
       },
       {
         "@type": "WebSite",
-        "@id": `${BASE_URL}/#website`,
-        name: "Gorengan Index",
+        "@id": `${SITE_URL}/#website`,
+        name: SITE_NAME,
         alternateName: [
           "GorenganIndex",
           "GOR Index",
           "Indeks Saham Gorengan",
           "Screener Saham Gorengan IDX",
         ],
-        url: BASE_URL,
-        publisher: { "@id": `${BASE_URL}/#organization` },
+        url: SITE_URL,
+        publisher: { "@id": `${SITE_URL}/#organization` },
         description: isId
           ? "Platform screener & terminal pasar finansial real-time untuk memantau saham gorengan IDX, crypto, forex, dan US stocks."
           : "Real-time financial market screener & trading terminal for volatile IDX stocks, crypto, forex, and US stocks.",
-        inLanguage: isId ? "id-ID" : "en-US",
+        inLanguage: ["id-ID", "en-US"],
       },
       {
         "@type": "WebApplication",
-        "@id": `${BASE_URL}/#webapp`,
-        name: "Gorengan Index Terminal",
-        url: `${BASE_URL}/terminal`,
+        "@id": `${SITE_URL}/#webapp`,
+        name: `${SITE_NAME} Terminal`,
+        url: `${SITE_URL}/terminal`,
+        image: OG_IMAGE_URL,
+        screenshot: OG_IMAGE_URL,
         applicationCategory: "FinanceApplication",
         operatingSystem: "All (Web, iOS, Android, macOS, Windows, Linux)",
         browserRequirements: "Requires JavaScript. Requires HTML5.",
-        publisher: { "@id": `${BASE_URL}/#organization` },
+        inLanguage: ["id-ID", "en-US"],
+        publisher: { "@id": `${SITE_URL}/#organization` },
         offers: {
           "@type": "Offer",
           price: "0",
@@ -232,7 +256,9 @@ export default async function RootLayout({
       <head>
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLdGraph) }}
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(jsonLdGraph).replace(/</g, "\\u003c"),
+          }}
         />
       </head>
       <body className="bg-[#2a2839] text-slate-200 antialiased min-h-screen">

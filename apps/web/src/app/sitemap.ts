@@ -1,21 +1,15 @@
 import type { MetadataRoute } from "next";
+import { SITE_URL } from "@/config/seo";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = "https://gorengan-index.cekcok.my.id";
   const now = new Date();
 
   return [
     {
-      url: baseUrl,
+      url: SITE_URL,
       lastModified: now,
       changeFrequency: "hourly",
       priority: 1.0,
-    },
-    {
-      url: `${baseUrl}/terminal`,
-      lastModified: now,
-      changeFrequency: "always",
-      priority: 0.9,
     },
   ];
 }

@@ -9,6 +9,7 @@ import { WatchlistSidebar } from "@/features/watchlist";
 import { ExchangeRateReference } from "@/features/analysis/components/CalculatorPanel";
 import { MarketPulse } from "@/features/analysis/components/MarketPulse";
 import { DataState } from "@/components/ui/data-state";
+import { ShareButton } from "@/components/ShareButton";
 import { useTerminalWebSocket } from "@/hooks/useTerminalWebSocket";
 import { useMarketStore } from "@/stores/marketStore";
 import { useWorkspaceStore, widgetKinds, type WidgetKind } from "@/stores/workspaceStore";
@@ -182,7 +183,7 @@ export default function TerminalPage() {
 
     <div className="desk-toolbar">
       <div><span className="desk-eyebrow">{id ? "Workspace pribadi" : "Personal workspace"}</span><h1>{labels[active]}<span>/</span><button type="button" onClick={() => symbolDialog.current?.showModal()} aria-label={id ? "Pilih instrumen" : "Choose instrument"}>{symbol}<ChevronDown size={14} /></button></h1></div>
-      <div className="desk-toolbar-actions"><ExchangeRateReference onOpen={() => open("calculator")} /><button type="button" className="desk-button" aria-label={id ? "Cari aset (Ctrl+K)" : "Find asset (Ctrl+K)"} onClick={() => symbolDialog.current?.showModal()}><Search size={15} /><span>{id ? "Cari aset" : "Find asset"}</span><kbd className="desk-kbd" aria-hidden="true">⌘K</kbd></button><button type="button" className="desk-button desk-focus-toggle" aria-pressed={focus} onClick={toggleFocus}><Focus size={15} /><span>{id ? "Fokus" : "Focus"}</span></button></div>
+      <div className="desk-toolbar-actions"><ExchangeRateReference onOpen={() => open("calculator")} /><ShareButton variant="toolbar" symbol={symbol} symbolName={symbols.find((s) => s.id === symbol)?.name} /><button type="button" className="desk-button" aria-label={id ? "Cari aset (Ctrl+K)" : "Find asset (Ctrl+K)"} onClick={() => symbolDialog.current?.showModal()}><Search size={15} /><span>{id ? "Cari aset" : "Find asset"}</span><kbd className="desk-kbd" aria-hidden="true">⌘K</kbd></button><button type="button" className="desk-button desk-focus-toggle" aria-pressed={focus} onClick={toggleFocus}><Focus size={15} /><span>{id ? "Fokus" : "Focus"}</span></button></div>
     </div>
 
     <div className="workspace-grid">
