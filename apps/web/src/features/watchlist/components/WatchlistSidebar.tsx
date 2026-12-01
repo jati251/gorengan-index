@@ -321,32 +321,32 @@ export function WatchlistSidebar({ symbols, onSelectSymbol, isLoading = false }:
         </div>
 
         {/* Watchlist & All Tabs */}
-        <div className="grid grid-cols-2 gap-1 bg-slate-950 p-0.5 rounded-[4px] border border-slate-700/90 text-[11px]">
+        <div className="grid grid-cols-2 gap-1 bg-slate-950 p-0.5 rounded-[4px] border border-slate-700/90 text-[10px]">
           <button
             type="button"
             onClick={() => setTab("favorites")}
             className={clsx(
-              "py-1.5 px-1.5 rounded-[3px] transition-all cursor-pointer flex items-center justify-center gap-1.5 border",
+              "py-1.5 px-1 rounded-[3px] transition-all cursor-pointer flex items-center justify-center gap-1 border whitespace-nowrap",
               tab === "favorites"
                 ? "bg-slate-800 border-slate-600 text-amber-400 font-bold shadow-[1px_1px_0_#05060c]"
                 : "border-transparent text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]"
             )}
           >
-            <Star className="w-3 h-3 shrink-0 fill-current text-amber-400" />
-            <span className="truncate">{dict.watchlist.tabs.favorites} ({categoryFavorites.length})</span>
+            <Star className="w-2.5 h-2.5 shrink-0 fill-current text-amber-400" />
+            <span>{dict.watchlist.tabs.favorites} ({categoryFavorites.length})</span>
           </button>
 
           <button
             type="button"
             onClick={() => setTab("all")}
             className={clsx(
-              "py-1.5 px-1.5 rounded-[3px] transition-all cursor-pointer flex items-center justify-center border",
+              "py-1.5 px-1 rounded-[3px] transition-all cursor-pointer flex items-center justify-center border whitespace-nowrap",
               tab === "all"
                 ? "bg-slate-800 border-slate-600 text-emerald-400 font-bold shadow-[1px_1px_0_#05060c]"
                 : "border-transparent text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]"
             )}
           >
-            <span className="truncate">{dict.watchlist.tabs.all} ({categoryMatchedSymbols.length})</span>
+            <span>{dict.watchlist.tabs.all} ({categoryMatchedSymbols.length})</span>
           </button>
         </div>
 

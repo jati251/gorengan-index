@@ -87,7 +87,7 @@ export const OhlcLegend = memo(function OhlcLegend({
   };
 
   return (
-    <div className="absolute top-2 left-3 z-20 max-w-[calc(100%-5.5rem)] flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] pointer-events-none bg-slate-950/90 backdrop-blur-xs px-2.5 py-1 rounded-[3px] border border-slate-700/80 shadow-lg">
+    <div className="absolute top-2 left-2 right-16 sm:left-3 sm:right-20 z-20 w-fit max-w-[calc(100%-4.75rem)] sm:max-w-[calc(100%-6rem)] flex flex-wrap items-center gap-x-2.5 gap-y-0.5 font-mono text-[10px] sm:text-[11px] pointer-events-none bg-slate-950/90 backdrop-blur-xs px-2 py-1 rounded-[3px] border border-slate-700/80 shadow-lg">
       <div className="flex items-center gap-1.5 font-bold text-slate-200">
         <span>{symbol}</span>
         <span className="text-slate-500 font-normal">[{timeframe}]</span>

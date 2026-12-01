@@ -949,7 +949,7 @@ export function MarketOverviewTable({
                             style={{ width: `${rangePercent ?? 50}%` }}
                           />
                         </div>
-                        <div className="flex justify-between text-[9px] text-slate-500 font-mono">
+                        <div className="flex justify-between gap-2 text-[9px] text-slate-500 font-mono">
                           <span>L: {lowFormatted}</span>
                           <span>H: {highFormatted}</span>
                         </div>
