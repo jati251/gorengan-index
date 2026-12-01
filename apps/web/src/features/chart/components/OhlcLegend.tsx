@@ -131,7 +131,7 @@ export const OhlcLegend = memo(function OhlcLegend({
 
       {/* Active Indicator tags in Legend */}
       <div className="hidden sm:flex items-center gap-2 border-l border-slate-800/80 pl-2">
-        {showEma20 && <span className="text-[#f4c41b] font-medium text-[10px]">EMA(20)</span>}
+        {showEma20 && <span className="text-amber-400 font-medium text-[10px]">EMA(20)</span>}
         {showEma50 && <span className="text-[#c3e6eb] font-medium text-[10px]">EMA(50)</span>}
         {!isFx && showVolume && <span className="text-slate-400 font-medium text-[10px]">VOL</span>}
       </div>

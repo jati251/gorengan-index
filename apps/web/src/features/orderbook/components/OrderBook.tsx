@@ -63,22 +63,22 @@ export function OrderBook({ className, maxRows = 10 }: OrderBookProps) {
   return (
     <div
       className={clsx(
-        "flex flex-col h-full font-mono text-[11px] select-none bg-[#3c3f5f] overflow-hidden",
+        "flex flex-col h-full font-mono text-[11px] select-none bg-slate-900 overflow-hidden",
         className
       )}
     >
       {/* Top Controls Toolbar */}
-      <div className="flex items-center justify-between px-3 py-2 border-b border-white/[0.08] bg-[#323550] shrink-0">
+      <div className="flex items-center justify-between px-2.5 py-1.5 border-b border-slate-700/70 bg-slate-950/50 shrink-0">
         <div className="flex items-center gap-2">
-          <span className="font-bold text-white text-xs tracking-wide">
+          <span className="font-semibold text-slate-100 text-[11px] tracking-wide uppercase">
             {dict.intelligence.orderbook?.title ?? "ORDER BOOK"}
           </span>
           <span
             className={clsx(
               "flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-semibold uppercase tracking-wider border",
               source === "binance_live"
-                ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
-                : "bg-amber-500/10 text-amber-400 border-amber-500/20"
+                ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/25"
+                : "bg-amber-500/10 text-amber-400 border-amber-500/25"
             )}
           >
             <span
@@ -87,19 +87,19 @@ export function OrderBook({ className, maxRows = 10 }: OrderBookProps) {
                 source === "binance_live" ? "bg-emerald-400 animate-pulse" : "bg-amber-400"
               )}
             />
-            {source === "binance_live" ? "LIVE 100ms" : "DEPTH"}
+            {source === "binance_live" ? "LIVE" : "DEPTH"}
           </span>
         </div>
 
         {/* View Mode Toggle Buttons */}
-        <div className="flex items-center bg-white/[0.04] p-0.5 rounded border border-white/[0.08]">
+        <div className="flex items-center bg-slate-950 p-0.5 rounded border border-slate-700/80">
           <button
             type="button"
             title="All (Bids & Asks)"
             onClick={() => setViewMode("all")}
             className={clsx(
               "px-1.5 py-0.5 rounded text-[10px] transition-colors cursor-pointer",
-              viewMode === "all" ? "bg-white/[0.15] text-white font-bold" : "text-slate-400 hover:text-white"
+              viewMode === "all" ? "bg-slate-800 text-slate-100 font-bold" : "text-slate-400 hover:text-slate-200"
             )}
           >
             <Layers className="w-3 h-3" />
@@ -120,8 +120,8 @@ export function OrderBook({ className, maxRows = 10 }: OrderBookProps) {
             title="Asks Only (Sell)"
             onClick={() => setViewMode("asks")}
             className={clsx(
-              "px-1.5 py-0.5 rounded text-[10px] transition-colors cursor-pointer text-red-400",
-              viewMode === "asks" ? "bg-red-500/20 font-bold" : "opacity-60 hover:opacity-100"
+              "px-1.5 py-0.5 rounded text-[10px] transition-colors cursor-pointer text-rose-400",
+              viewMode === "asks" ? "bg-rose-500/20 font-bold" : "opacity-60 hover:opacity-100"
             )}
           >
             <ArrowDown className="w-3 h-3" />
@@ -130,7 +130,7 @@ export function OrderBook({ className, maxRows = 10 }: OrderBookProps) {
       </div>
 
       {/* Table Column Headers */}
-      <div className="grid grid-cols-3 px-3 py-1 text-[10px] font-semibold text-slate-400 uppercase tracking-wider border-b border-white/[0.04] bg-white/[0.01] shrink-0">
+      <div className="grid grid-cols-3 px-2.5 py-1 text-[10px] font-semibold text-slate-400 uppercase tracking-wider border-b border-slate-800/80 bg-slate-950/30 shrink-0">
         <span className="text-left">{dict.intelligence.orderbook?.price ?? "Price"}</span>
         <span className="text-right">{dict.intelligence.orderbook?.size ?? "Size"}</span>
         <span className="text-right">{dict.intelligence.orderbook?.total ?? "Total"}</span>
@@ -198,7 +198,7 @@ export function OrderBook({ className, maxRows = 10 }: OrderBookProps) {
       </div>
 
       {/* Footer Info */}
-      <div className="px-3 py-1.5 border-t border-white/[0.06] bg-[#323550] flex items-center justify-between text-[10px] text-slate-400 shrink-0">
+      <div className="px-2.5 py-1.5 border-t border-slate-700/70 bg-slate-950/50 flex items-center justify-between text-[10px] text-slate-400 shrink-0">
         <span className="truncate max-w-[120px]">{symbol}</span>
         <span className="font-mono text-[9px] text-slate-400">
           {source === "binance_live" ? "Binance WebSocket" : "Realtime Quotes"}

@@ -39,7 +39,7 @@ export function WhaleRadarPanel() {
             <Sparkles size={14} className="text-amber-400 shrink-0" aria-hidden="true" />
           </h2>
           {data?.btcPrice != null && activeTab !== "insider" && (
-            <span className="text-xs font-mono font-bold px-2 py-0.5 bg-[#2a2839] text-amber-300 border border-[#757e8a]">
+            <span className="text-[11px] font-mono font-semibold px-2 py-0.5 rounded bg-slate-950 text-amber-300 border border-slate-700/80">
               BTC {formatUsd(data.btcPrice)}
             </span>
           )}
@@ -63,12 +63,12 @@ export function WhaleRadarPanel() {
         </div>
       </div>
 
-      <div className="p-3 space-y-3">
+      <div className="p-2.5 space-y-2.5">
         {/* Compact Scrollable Tab Switcher */}
         <div
           role="tablist"
           aria-label={id ? "Kategori radar" : "Radar categories"}
-          className="flex items-center gap-1 overflow-x-auto p-1 bg-[#2a2839] border border-[#757e8a]"
+          className="flex items-center gap-1 overflow-x-auto p-1 rounded-md bg-slate-950 border border-slate-700/80 no-scrollbar"
         >
           {tabItems.map((tab) => {
             const Icon = tab.icon;
@@ -80,13 +80,13 @@ export function WhaleRadarPanel() {
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => setActiveTab(tab.id)}
-                className={`shrink-0 flex-1 min-w-fit flex items-center justify-center gap-1.5 py-1.5 px-2.5 text-xs font-bold transition-colors cursor-pointer select-none whitespace-nowrap ${
+                className={`shrink-0 flex-1 min-w-fit flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded text-xs font-semibold transition-colors cursor-pointer select-none whitespace-nowrap ${
                   isActive
-                    ? "bg-[#f4c41b] text-[#2a2839] font-extrabold"
-                    : "text-zinc-300 hover:text-zinc-100 hover:bg-[#484d6e]/60"
+                    ? "bg-amber-400 text-slate-950 font-bold"
+                    : "text-slate-300 hover:text-slate-100 hover:bg-slate-800/70"
                 }`}
               >
-                <Icon size={14} aria-hidden="true" />
+                <Icon size={13} aria-hidden="true" />
                 <span>{tab.label}</span>
               </button>
             );
@@ -139,9 +139,9 @@ export function WhaleRadarPanel() {
         ) : null}
 
         {/* Compact Footer: Sources + Note */}
-        <div className="pt-2 border-t border-[#757e8a]/40 flex flex-col gap-1.5 text-xs text-zinc-400">
+        <div className="pt-2 border-t border-slate-700/70 flex flex-col gap-1.5 text-xs text-slate-400">
           {activeTab !== "insider" && data && (
-            <details className="bg-[#2a2839]/70 border border-[#757e8a]/50 px-2.5 py-1.5">
+            <details className="rounded-md bg-slate-950/70 border border-slate-700/70 px-2.5 py-1.5">
               <summary className="cursor-pointer font-medium text-zinc-300 hover:text-zinc-100">
                 {id ? `Status & sumber data (${data.sources.length})` : `Data sources & status (${data.sources.length})`}
               </summary>

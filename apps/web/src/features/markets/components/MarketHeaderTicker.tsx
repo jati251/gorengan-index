@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { useMarketStore } from "@/stores/marketStore";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
@@ -8,7 +9,11 @@ import { DeviceClock } from "./DeviceClock";
 import { UserNav } from "@/features/auth";
 import { LanguageSwitcher } from "@/features/i18n";
 
-export function MarketHeaderTicker() {
+interface MarketHeaderTickerProps {
+  children?: ReactNode;
+}
+
+export function MarketHeaderTicker({ children }: MarketHeaderTickerProps) {
   const status = useMarketStore((state) => state.providerStatus);
   const openTab = useWorkspaceStore((state) => state.open);
 
@@ -21,14 +26,15 @@ export function MarketHeaderTicker() {
         aria-label="Gorengan Index terminal overview"
       >
         <span className="terminal-brand-mark" aria-hidden="true">G.</span>
-        <span>GORENGAN <b>INDEX</b></span>
+        <span className="terminal-brand-text">GORENGAN <b>INDEX</b></span>
       </Link>
+      {children && <div className="terminal-header-tabs">{children}</div>}
       <div className="terminal-header-actions">
-        <div data-header-clock>
+        <div className="terminal-header-telemetry" data-header-clock>
           <DeviceClock />
-        </div>
-        <div data-header-status>
-          <MarketStatusBadge status={status} />
+          <div data-header-status>
+            <MarketStatusBadge status={status} />
+          </div>
         </div>
         <LanguageSwitcher className="shrink-0" />
         <UserNav />

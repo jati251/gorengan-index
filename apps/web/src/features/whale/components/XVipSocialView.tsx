@@ -18,7 +18,7 @@ export function XVipSocialView({ data }: { data: WhaleRadarData }) {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder={id ? "Cari berita / aset (Bitcoin, ETF, Fed...)" : "Search headlines / assets (Bitcoin, ETF, Fed...)"}
-          className="flex-1 bg-[#2a2839] border border-[#757e8a] px-2.5 py-1.5 font-mono text-zinc-100 text-sm focus:border-amber-400 focus:outline-hidden"
+          className="flex-1 rounded-md bg-slate-950 border border-slate-700/80 px-2.5 py-1.5 font-mono text-slate-100 text-xs focus:border-amber-400/80 focus:outline-hidden"
         />
         <div className="flex flex-wrap gap-1 text-xs">
           {data.vipSocialFeed.topMentionedAssets.map((a) => (
@@ -44,7 +44,7 @@ export function XVipSocialView({ data }: { data: WhaleRadarData }) {
         {posts.map((p) => (
           <article
             key={p.id}
-            className="p-2.5 border border-[#757e8a] bg-[#2a2839] space-y-1 hover:border-amber-400/60 transition-colors"
+            className="p-2.5 rounded-md border border-slate-700/80 bg-slate-950/70 space-y-1 hover:border-amber-400/50 transition-colors"
           >
             <a
               href={p.url}

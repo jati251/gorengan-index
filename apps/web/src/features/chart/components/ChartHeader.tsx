@@ -8,7 +8,6 @@ import {
   formatPrice,
   formatPercent,
   formatVolume,
-  getDeviceTimezoneOffset,
 } from "@/utils/formatters";
 import { formatFxPrice, formatPips, isFxSymbol, getFxMetadata } from "@/features/forex";
 import {
@@ -139,21 +138,15 @@ function DynamicStatsHeader({
 }: DynamicStatsHeaderProps) {
   if (isEquity) {
     return (
-      <div className="hidden xl:flex items-center gap-4 text-xs text-slate-400 border-l border-slate-800/80 pl-4">
+      <div className="chart-header-stats items-center gap-3 text-[11px] text-slate-400 border-l border-slate-700/70 pl-3">
         <div>
-          <span className="text-slate-500">{dict.chart.metrics.prevClose} </span>
-          <span className="text-slate-200 font-medium tabular-nums">
-            {formatEquityPrice(ticker?.previousClose ?? ticker?.open24h, selectedSymbol, isId ? "IDR" : "USD")}
-          </span>
-        </div>
-        <div>
-          <span className="text-slate-500">{dict.chart.metrics.dayHigh} </span>
+          <span className="text-slate-500">H </span>
           <span className="text-slate-200 font-medium tabular-nums">
             {formatEquityPrice(ticker?.high24h, selectedSymbol, isId ? "IDR" : "USD")}
           </span>
         </div>
         <div>
-          <span className="text-slate-500">{dict.chart.metrics.dayLow} </span>
+          <span className="text-slate-500">L </span>
           <span className="text-slate-200 font-medium tabular-nums">
             {formatEquityPrice(ticker?.low24h, selectedSymbol, isId ? "IDR" : "USD")}
           </span>
@@ -164,20 +157,13 @@ function DynamicStatsHeader({
             {formatEquityVolume(ticker?.volume24h)}
           </span>
         </div>
-        {ticker?.sessionSegment && (
-          <div className="flex items-center gap-1.5 pl-1">
-            <span className="text-[10px] text-cyan-400 font-semibold px-1.5 py-0.5 rounded bg-cyan-950/60 border border-cyan-800/40 uppercase">
-              {ticker.sessionSegment}
-            </span>
-          </div>
-        )}
       </div>
     );
   }
 
   if (isFx) {
     return (
-      <div className="hidden xl:flex items-center gap-4 text-xs text-slate-400 border-l border-slate-800/80 pl-4">
+      <div className="chart-header-stats items-center gap-3 text-[11px] text-slate-400 border-l border-slate-700/70 pl-3">
         <div>
           <span className="text-slate-500">{dict.chart.metrics.bid} </span>
           <span className="text-slate-200 font-medium tabular-nums">
@@ -196,32 +182,26 @@ function DynamicStatsHeader({
             {spreadDisplay}
           </span>
         </div>
-        <div className="flex items-center gap-1.5 pl-1">
-          <span className="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-          <span className="text-[10px] text-emerald-400 uppercase font-bold tracking-wider">
-            {ticker?.sessionState ?? "LIVE"}
-          </span>
-        </div>
       </div>
     );
   }
 
   return (
-    <div className="hidden xl:flex items-center gap-4 text-xs text-slate-400 border-l border-slate-800/80 pl-4">
+    <div className="chart-header-stats items-center gap-3 text-[11px] text-slate-400 border-l border-slate-700/70 pl-3">
       <div>
-        <span className="text-slate-500">{dict.chart.metrics.high24h} </span>
+        <span className="text-slate-500">H </span>
         <span className="text-slate-200 font-medium tabular-nums">
           ${formatPrice(ticker?.high24h)}
         </span>
       </div>
       <div>
-        <span className="text-slate-500">{dict.chart.metrics.low24h} </span>
+        <span className="text-slate-500">L </span>
         <span className="text-slate-200 font-medium tabular-nums">
           ${formatPrice(ticker?.low24h)}
         </span>
       </div>
       <div>
-        <span className="text-slate-500">{dict.marketTable.columns.volume24h}: </span>
+        <span className="text-slate-500">Vol </span>
         <span className="text-slate-200 font-medium tabular-nums">
           {formatVolume(ticker?.volume24h)}
         </span>
@@ -273,11 +253,11 @@ export function ChartHeader() {
     : null;
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2.5 px-2.5 sm:px-3 py-1.5 sm:py-2 bg-[#3c3f5f] border-b border-[#55607e] font-mono select-none">
-      <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+    <div className="chart-header-bar flex flex-wrap items-center justify-between gap-x-2.5 gap-y-1.5 px-2.5 py-1.5 bg-slate-900 border-b border-slate-700/70 font-mono select-none">
+      <div className="flex flex-wrap items-center gap-2 min-w-0">
         {/* Symbol badge & provenance */}
         <div className="flex items-center gap-1.5">
-          <span className="text-sm sm:text-base font-bold text-slate-100 tracking-tight">
+          <span className="text-[13px] sm:text-sm font-bold text-slate-100 tracking-tight">
             {selectedSymbol}
           </span>
           <AssetBadges
@@ -291,23 +271,17 @@ export function ChartHeader() {
           />
         </div>
 
-        {/* Animated Live Price */}
-        <div className="flex items-center gap-1.5 sm:gap-2">
+        {/* Live Price + 24h Delta */}
+        <div className="flex items-center gap-1.5">
           <div
             data-direction={direction || "neutral"}
-            className={clsx(
-              "flex items-center gap-1 px-1.5 sm:px-2.5 py-0.5 rounded-lg border font-mono transition-all duration-300",
-              direction === "up" && "cyber-glow-up",
-              direction === "down" && "cyber-glow-down",
-              (!direction || direction === "neutral") &&
-                "bg-white/[0.03] border-white/[0.08] text-slate-100"
-            )}
+            className="flex items-center gap-0.5 font-mono transition-colors duration-200"
           >
             <span
               className={clsx(
-                "text-lg sm:text-xl font-bold tabular-nums tracking-tight transition-colors duration-200",
-                direction === "up" && "text-emerald-300 drop-shadow-[0_0_8px_rgba(63,223,151,0.95)]",
-                direction === "down" && "text-rose-300 drop-shadow-[0_0_8px_rgba(235,97,159,0.95)]",
+                "text-base sm:text-[17px] font-bold tabular-nums tracking-tight transition-colors duration-200",
+                direction === "up" && "text-emerald-300",
+                direction === "down" && "text-rose-300",
                 (!direction || direction === "neutral") && "text-slate-100"
               )}
             >
@@ -316,7 +290,7 @@ export function ChartHeader() {
             <span
               aria-hidden="true"
               className={clsx(
-                "w-3 h-3 inline-flex items-center justify-center shrink-0 text-[10px] font-black leading-none transition-all duration-300",
+                "w-2.5 h-2.5 inline-flex items-center justify-center shrink-0 text-[9px] font-black leading-none transition-all duration-300",
                 getDirectionIndicatorClass(direction)
               )}
             >
@@ -326,22 +300,24 @@ export function ChartHeader() {
 
           <span
             className={clsx(
-              "text-xs font-semibold px-1.5 sm:px-2 py-0.5 rounded-md border transition-all duration-200 flex items-center gap-1",
-              !hasChange ? "text-slate-400 border-slate-700" : isPositive
-                ? "bg-emerald-950/60 text-emerald-400 border-emerald-800/40 "
-                : "bg-rose-950/60 text-rose-400 border-rose-800/40 "
+              "text-[11px] font-semibold px-1.5 py-0.5 rounded border transition-colors duration-200 flex items-center gap-1 leading-none",
+              !hasChange
+                ? "text-slate-400 border-slate-700/70"
+                : isPositive
+                  ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/25"
+                  : "bg-rose-500/10 text-rose-400 border-rose-500/25"
             )}
           >
             {!hasChange ? null : isPositive ? (
-              <TrendingUp className="w-3 h-3 text-emerald-400" />
+              <TrendingUp className="w-2.5 h-2.5 text-emerald-400" />
             ) : (
-              <TrendingDown className="w-3 h-3 text-rose-400" />
+              <TrendingDown className="w-2.5 h-2.5 text-rose-400" />
             )}
-            <span>{formatPercent(ticker?.changePercent24h)}</span>
+            <span className="tabular-nums">{formatPercent(ticker?.changePercent24h)}</span>
           </span>
         </div>
 
-        {/* Dynamic Asset-Specific Stats Header */}
+        {/* Dynamic Asset-Specific Stats Header (shown via container query) */}
         <DynamicStatsHeader
           isEquity={isEquity}
           isFx={isFx}
@@ -354,48 +330,44 @@ export function ChartHeader() {
         />
       </div>
 
-      {/* Controls: Indicators + Resolution Selector + Timezone Pill */}
-      <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-        {/* Indicator Toggles */}
-        <div className="flex items-center gap-1 bg-[#2a2839] p-1 rounded-md border border-slate-800/80 text-[11px]">
+      {/* Controls: Slim EMA Toggles + Resolution Selector */}
+      <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex items-center gap-0.5 bg-slate-950/80 p-0.5 rounded-md border border-slate-700/80 text-[10.5px]">
           <button
             type="button"
             aria-pressed={showEma20}
+            aria-label="Toggle EMA 20"
+            title="EMA 20"
             onClick={toggleEma20}
             className={clsx(
-              "px-2 py-0.5 rounded transition-all cursor-pointer font-medium",
+              "h-6 px-1.5 rounded-[2px] transition-colors cursor-pointer font-medium flex items-center gap-1 border leading-none",
               showEma20
-                ? "bg-[#f4c41b]/20 text-[#f4c41b] border border-[#f4c41b]/40 font-bold"
-                : "text-slate-500 hover:text-slate-300"
+                ? "bg-amber-500/18 text-amber-300 border-amber-400/60 font-semibold shadow-[1px_1px_0_#05060c]"
+                : "border-transparent text-slate-400 hover:text-slate-200"
             )}
           >
-            EMA 20
+            <span className="w-1.5 h-1.5 rounded-none bg-amber-400" aria-hidden="true" />
+            <span>E20</span>
           </button>
           <button
             type="button"
             aria-pressed={showEma50}
+            aria-label="Toggle EMA 50"
+            title="EMA 50"
             onClick={toggleEma50}
             className={clsx(
-              "px-2 py-0.5 rounded transition-all cursor-pointer font-medium",
+              "h-6 px-1.5 rounded-[2px] transition-colors cursor-pointer font-medium flex items-center gap-1 border leading-none",
               showEma50
-                ? "bg-[#c3e6eb]/20 text-[#c3e6eb] border border-[#c3e6eb]/40 font-bold"
-                : "text-slate-500 hover:text-slate-300"
+                ? "bg-cyan-500/18 text-cyan-300 border-cyan-400/60 font-semibold shadow-[1px_1px_0_#05060c]"
+                : "border-transparent text-slate-400 hover:text-slate-200"
             )}
           >
-            EMA 50
+            <span className="w-1.5 h-1.5 rounded-none bg-cyan-400" aria-hidden="true" />
+            <span>E50</span>
           </button>
         </div>
 
-        {/* Timeframe Selector */}
         <TimeframeSelector />
-
-        {/* Local Device Timezone Pill */}
-        <span
-          suppressHydrationWarning
-          className="hidden sm:inline-flex items-center text-[10px] text-slate-400 bg-slate-900/80 px-2 py-1 rounded border border-slate-800/80 font-mono"
-        >
-          {getDeviceTimezoneOffset()}
-        </span>
       </div>
     </div>
   );

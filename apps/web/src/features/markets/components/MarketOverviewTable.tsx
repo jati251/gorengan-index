@@ -473,11 +473,11 @@ export function MarketOverviewTable({
   };
 
   return (
-    <div className="flex flex-col w-full bg-[#2a2839]/60 rounded-xl overflow-hidden border border-white/[0.06]">
+    <div className="flex flex-col w-full bg-slate-900 overflow-hidden">
       {/* ─── Control Bar: Categories & Search Bar with Suggestion Dropdown ─── */}
-      <div className="p-3 bg-[#3c3f5f]/70 border-b border-[#55607e]/60 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+      <div className="px-2.5 py-2 bg-slate-950/50 border-b border-slate-700/70 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2">
         {/* Category Pills */}
-        <div className="flex items-center gap-1 overflow-x-auto pb-1 md:pb-0 scrollbar-none">
+        <div className="flex items-center gap-1 overflow-x-auto pb-0.5 md:pb-0 no-scrollbar">
           {categories.map((cat) => {
             const isActive = selectedCategory === cat.id;
             return (
@@ -494,10 +494,10 @@ export function MarketOverviewTable({
                   }
                 }}
                 className={clsx(
-                  "px-2.5 py-1 rounded-md text-[11px] font-mono whitespace-nowrap transition-all duration-150 cursor-pointer border",
+                  "px-2 py-1 rounded text-[11px] font-mono whitespace-nowrap transition-colors duration-150 cursor-pointer border",
                   isActive
-                    ? "bg-emerald-500/20 border-emerald-500/60 text-emerald-300 font-bold shadow-[0_0_10px_rgba(63,223,151,0.2)]"
-                    : "bg-white/[0.03] hover:bg-white/[0.08] border-white/[0.06] text-slate-300 hover:text-white"
+                    ? "bg-amber-500/15 border-amber-500/45 text-amber-300 font-semibold"
+                    : "bg-slate-950/60 hover:bg-slate-800/80 border-slate-700/70 text-slate-400 hover:text-slate-100"
                 )}
               >
                 {cat.label}
@@ -507,7 +507,7 @@ export function MarketOverviewTable({
         </div>
 
         {/* Search with Suggestion Dropdown */}
-        <div ref={searchContainerRef} className="relative flex-1 md:max-w-[320px]">
+        <div ref={searchContainerRef} className="relative flex-1 md:max-w-[300px]">
           <div className="relative flex items-center">
             <Search className="w-3.5 h-3.5 absolute left-2.5 text-slate-400 pointer-events-none" />
             <input
@@ -524,7 +524,7 @@ export function MarketOverviewTable({
                 if (searchQuery.trim().length > 0) setIsDropdownOpen(true);
               }}
               onKeyDown={handleKeyDown}
-              className="w-full bg-[#2a2839] border border-white/[0.1] focus:border-emerald-500/60 rounded-lg py-1.5 pl-8 pr-7 text-xs text-slate-100 placeholder-slate-400 focus:outline-hidden font-mono transition-all focus:ring-1 focus:ring-emerald-500/30"
+              className="w-full h-7 bg-slate-950 border border-slate-700/80 focus:border-amber-400/75 rounded-md pl-8 pr-7 text-xs text-slate-100 placeholder-slate-500 focus:outline-hidden font-mono transition-colors"
             />
             {searchQuery && (
               <div className="absolute right-2 flex items-center gap-1.5">
@@ -552,9 +552,9 @@ export function MarketOverviewTable({
           {/* Suggestion Dropdown List */}
           {isDropdownOpen && searchQuery.trim().length > 0 && (
             <div
-              className="ui-pop-in absolute left-0 right-0 top-full mt-1.5 z-50 bg-[#2a2839] border border-white/[0.14] rounded-lg shadow-2xl backdrop-blur-xl overflow-hidden font-mono"
+              className="ui-pop-in absolute left-0 right-0 top-full mt-1 z-50 bg-slate-900 border border-slate-700 rounded-md shadow-2xl overflow-hidden font-mono"
             >
-                <div className="px-3 py-1.5 bg-[#3c3f5f]/80 border-b border-white/[0.08] text-[9.5px] uppercase tracking-wider text-slate-400 font-semibold flex items-center justify-between">
+                <div className="px-3 py-1.5 bg-slate-800/80 border-b border-slate-700/70 text-[9.5px] uppercase tracking-wider text-slate-400 font-semibold flex items-center justify-between">
                   <span>Matching Markets</span>
                   <span>{suggestions.length} results</span>
                 </div>
@@ -636,7 +636,7 @@ export function MarketOverviewTable({
           <caption className="sr-only">
             {locale === "id" ? "Daftar pasar dan instrumen" : "Market instruments overview"}
           </caption>
-          <thead className="sticky top-0 z-10 bg-[#3c3f5f] border-b border-[#757e8a]">
+          <thead className="sticky top-0 z-10 bg-slate-950 border-b border-slate-700/80">
             <tr className="text-slate-400 uppercase text-[9.5px] tracking-wider select-none">
               <th scope="col" className="py-2.5 px-3 w-10 text-center">Fav</th>
               <th
@@ -1001,7 +1001,7 @@ export function MarketOverviewTable({
         </table>
 
         {/* ─── Infinite Scrolling Sentinel & Counter Status ─── */}
-        <div ref={sentinelRef} className="py-3 px-4 bg-[#2a2839]/80 border-t border-white/[0.04] flex items-center justify-between text-[11px] font-mono text-slate-400">
+        <div ref={sentinelRef} className="py-2 px-3 bg-slate-950/60 border-t border-slate-800 flex items-center justify-between text-[11px] font-mono text-slate-400">
           <span>
             {interpolate(dict.marketTable.showingCount, {
               visible: Math.min(visibleCount, sortedRows.length),

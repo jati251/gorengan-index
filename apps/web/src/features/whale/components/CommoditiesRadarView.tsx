@@ -20,10 +20,10 @@ export function CommoditiesRadarView({ data }: { data: WhaleRadarData }) {
               type="button"
               aria-pressed={filter === f}
               onClick={() => setFilter(f)}
-              className={`px-2.5 py-1 border font-mono cursor-pointer ${
+              className={`px-2.5 py-1 rounded border font-mono cursor-pointer transition-colors ${
                 filter === f
-                  ? "border-amber-400 bg-[#f4c41b] text-[#2a2839] font-bold"
-                  : "border-[#757e8a] bg-[#2a2839] text-zinc-300 hover:border-amber-400"
+                  ? "border-amber-400 bg-amber-400 text-slate-950 font-bold"
+                  : "border-slate-700/80 bg-slate-950 text-slate-300 hover:border-amber-400/60"
               }`}
             >
               {f}
@@ -39,7 +39,7 @@ export function CommoditiesRadarView({ data }: { data: WhaleRadarData }) {
         {filteredCommodities.map((c) => (
           <article
             key={c.id}
-            className="p-2.5 border border-[#757e8a] bg-[#2a2839] space-y-1 hover:border-amber-400/60 transition-colors"
+            className="p-2.5 rounded-md border border-slate-700/80 bg-slate-950/70 space-y-1 hover:border-amber-400/50 transition-colors"
           >
             <div className="flex items-center justify-between gap-2">
               <h3 className="font-bold text-xs text-zinc-100 truncate">{c.symbol} · {c.name}</h3>

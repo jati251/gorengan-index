@@ -100,11 +100,11 @@ export function InsiderFilingsView() {
     <form onSubmit={(e) => { e.preventDefault(); setSearch(input.trim()); setOffset(0); setExpanded(null); }} className="flex flex-col md:flex-row items-stretch md:items-end gap-2">
       <label className="text-xs flex-1 min-w-0">
         <span className="text-zinc-400">{id ? "Cari emiten / insider / ticker (SEC Form 4)" : "Search issuer / insider / ticker (SEC Form 4)"}</span>
-        <input maxLength={80} className="block bg-[#2a2839] border border-[#757e8a] px-2.5 py-1.5 mt-1 w-full text-zinc-100 font-mono text-sm" value={input} onChange={(e) => setInput(e.target.value)} placeholder="Apple, NVIDIA, BlackRock, AAPL…" />
+        <input maxLength={80} className="block rounded-md bg-slate-950 border border-slate-700/80 px-2.5 py-1.5 mt-1 w-full text-slate-100 font-mono text-xs focus:border-amber-400/80 focus:outline-hidden" value={input} onChange={(e) => setInput(e.target.value)} placeholder="Apple, NVIDIA, BlackRock, AAPL…" />
       </label>
       <label className="text-xs w-full md:w-32 shrink-0">
-        <span className="text-zinc-400">{id ? "Periode" : "Window"}</span>
-        <select className="block bg-[#2a2839] border border-[#757e8a] px-2 py-1.5 mt-1 w-full text-zinc-100 font-mono text-sm" value={days} onChange={(e) => { setDays(Number(e.target.value)); setOffset(0); }}>
+        <span className="text-slate-400">{id ? "Periode" : "Window"}</span>
+        <select className="block rounded-md bg-slate-950 border border-slate-700/80 px-2 py-1.5 mt-1 w-full text-slate-100 font-mono text-xs focus:border-amber-400/80 focus:outline-hidden" value={days} onChange={(e) => { setDays(Number(e.target.value)); setOffset(0); }}>
           {[7, 30, 90].map((d) => <option value={d} key={d}>{d} {id ? "hari" : "days"}</option>)}
         </select>
       </label>
@@ -134,7 +134,7 @@ export function InsiderFilingsView() {
     )}
 
     {data && (
-      <div className="px-2.5 py-2 bg-[#2a2839] border border-[#757e8a]/70 flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div className="px-2.5 py-2 rounded-md bg-slate-950/70 border border-slate-700/80 flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex items-center gap-2 flex-wrap">
           <button type="button" className="desk-button text-xs" disabled={offset !== 0 || !data.filings.length || data.source.status === "stale" || data.source.status === "unavailable"} onClick={() => markSeen(watchKey, data.filings.map((f) => f.accession))}>
             {baseline ? (id ? "Tandai sudah dilihat" : "Mark seen") : (id ? "Pantau" : "Watch")}
@@ -166,16 +166,16 @@ export function InsiderFilingsView() {
           const context = filingContext(filing);
           const isOpen = expanded === filing.accession;
           return <article
-            className={`border border-[#757e8a] bg-[#2a2839] p-2.5 space-y-1.5 ${isOpen ? "lg:col-span-2 border-amber-400/70" : "hover:border-amber-400/50"} transition-colors`}
+            className={`rounded-md border border-slate-700/80 bg-slate-950/70 p-2.5 space-y-1.5 ${isOpen ? "lg:col-span-2 border-amber-400/70" : "hover:border-amber-400/50"} transition-colors`}
             key={filing.accession}
           >
             <div className="flex items-start justify-between gap-2">
-              <strong className="text-sm font-semibold text-zinc-100 break-words leading-snug">{filing.names.join(" · ")}</strong>
-              <span className="text-[11px] font-mono font-bold px-1.5 py-0.5 bg-[#3c3f5f] text-amber-300 border border-[#757e8a] shrink-0">
+              <strong className="text-xs sm:text-sm font-semibold text-slate-100 break-words leading-snug">{filing.names.join(" · ")}</strong>
+              <span className="text-[11px] font-mono font-semibold px-1.5 py-0.5 rounded bg-slate-900 text-amber-300 border border-slate-700/80 shrink-0">
                 {filing.form}{baseline && !baseline.includes(filing.accession) ? " · NEW" : ""}
               </span>
             </div>
-            <p className="text-xs text-zinc-400 font-mono">
+            <p className="text-[11px] text-slate-400 font-mono">
               Filed {filing.filedAt} · Period {filing.period ?? "—"}
               {context.periodGapDays !== null ? ` (${context.periodGapDays}d gap)` : ""}
               {context.amended ? " · Amended" : ""}
@@ -187,7 +187,7 @@ export function InsiderFilingsView() {
               </button>
             </div>
             {isOpen && (
-              <div className="ui-fade-in pt-1 border-t border-[#757e8a]/50">
+              <div className="ui-fade-in pt-1.5 border-t border-slate-700/70">
                 <FilingDetails filing={filing} />
               </div>
             )}

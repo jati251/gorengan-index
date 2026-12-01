@@ -137,7 +137,7 @@ export function AnalysisPanel({ mode = "analysis" }: { mode?: "analysis" | "pred
             <span className="text-[11px] font-mono px-1.5 py-0.5 bg-emerald-500/10 text-emerald-300 border border-emerald-500/30">
               n={forecast.metrics.evaluation.samples}
             </span>
-            <span className="text-[11px] font-mono px-1.5 py-0.5 bg-[#2a2839] text-zinc-300 border border-[#757e8a]/60">
+            <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-slate-950 text-slate-300 border border-slate-700/80">
               {forecast.metrics.volatilityRegime}
             </span>
             <span className={`text-[11px] font-mono px-1.5 py-0.5 border ${
@@ -163,42 +163,42 @@ export function AnalysisPanel({ mode = "analysis" }: { mode?: "analysis" | "pred
       <ForecastPlot forecast={forecast} id={id} />
 
       {/* Compact 3-Column Scenario Matrix */}
-      <div className="grid grid-cols-3 gap-1.5 sm:gap-2 px-2 sm:px-3 my-2">
-        <div className="p-2 bg-[#2a2839] border border-emerald-500/35 space-y-0.5 min-w-0">
+      <div className="grid grid-cols-3 gap-1.5 sm:gap-2 px-2.5 sm:px-3 my-2">
+        <div className="p-2 rounded-md bg-slate-950/75 border border-emerald-500/30 space-y-0.5 min-w-0">
           <div className="flex items-center justify-between gap-1 text-[11px] font-mono">
             <span className="font-bold text-emerald-300">BULL</span>
             <span className="text-emerald-300/90">{forecast.scenarios.bull.weight}%</span>
           </div>
-          <div className="text-sm sm:text-base font-bold font-mono text-zinc-100 truncate">
+          <div className="text-sm sm:text-base font-bold font-mono text-slate-100 truncate tabular-nums">
             {analysisPrice(forecast.scenarios.bull.targetPrice)}
           </div>
-          <div className="text-[11px] font-mono text-emerald-400">
+          <div className="text-[11px] font-mono text-emerald-400 tabular-nums">
             +{Math.abs(forecast.scenarios.bull.changePercent).toFixed(2)}%
           </div>
         </div>
 
-        <div className="p-2 bg-[#2a2839] border border-[#757e8a] space-y-0.5 min-w-0">
+        <div className="p-2 rounded-md bg-slate-950/75 border border-slate-700/80 space-y-0.5 min-w-0">
           <div className="flex items-center justify-between gap-1 text-[11px] font-mono">
-            <span className="font-bold text-zinc-200">BASE</span>
-            <span className="text-zinc-300">{forecast.scenarios.base.weight}%</span>
+            <span className="font-bold text-slate-200">BASE</span>
+            <span className="text-slate-300">{forecast.scenarios.base.weight}%</span>
           </div>
-          <div className="text-sm sm:text-base font-bold font-mono text-zinc-100 truncate">
+          <div className="text-sm sm:text-base font-bold font-mono text-slate-100 truncate tabular-nums">
             {analysisPrice(forecast.scenarios.base.targetPrice)}
           </div>
-          <div className={`text-[11px] font-mono ${forecast.scenarios.base.changePercent >= 0 ? "text-emerald-400" : "text-rose-400"}`}>
+          <div className={`text-[11px] font-mono tabular-nums ${forecast.scenarios.base.changePercent >= 0 ? "text-emerald-400" : "text-rose-400"}`}>
             {forecast.scenarios.base.changePercent >= 0 ? "+" : ""}{forecast.scenarios.base.changePercent.toFixed(2)}%
           </div>
         </div>
 
-        <div className="p-2 bg-[#2a2839] border border-rose-500/35 space-y-0.5 min-w-0">
+        <div className="p-2 rounded-md bg-slate-950/75 border border-rose-500/30 space-y-0.5 min-w-0">
           <div className="flex items-center justify-between gap-1 text-[11px] font-mono">
             <span className="font-bold text-rose-300">BEAR</span>
             <span className="text-rose-300/90">{forecast.scenarios.bear.weight}%</span>
           </div>
-          <div className="text-sm sm:text-base font-bold font-mono text-zinc-100 truncate">
+          <div className="text-sm sm:text-base font-bold font-mono text-slate-100 truncate tabular-nums">
             {analysisPrice(forecast.scenarios.bear.targetPrice)}
           </div>
-          <div className="text-[11px] font-mono text-rose-400">
+          <div className="text-[11px] font-mono text-rose-400 tabular-nums">
             -{Math.abs(forecast.scenarios.bear.changePercent).toFixed(2)}%
           </div>
         </div>
@@ -237,7 +237,7 @@ export function AnalysisPanel({ mode = "analysis" }: { mode?: "analysis" | "pred
           <div className="flex flex-wrap items-center gap-2">
             <label className="flex items-center gap-1.5">
               <span>{id ? "Biaya + slippage (bp):" : "Costs + slippage (bp):"}</span>
-              <input type="number" min="0" step="1" value={costInput} onChange={(event) => setCostInput(event.target.value)} className="w-20 px-2 py-1 bg-[#3c3f5f] border border-[#757e8a] font-mono text-zinc-100" />
+              <input type="number" min="0" step="1" value={costInput} onChange={(event) => setCostInput(event.target.value)} className="w-20 px-2 py-1 rounded bg-slate-950 border border-slate-700/80 font-mono text-slate-100" />
             </label>
             <span className="text-zinc-400">MAPE {forecast.metrics.evaluation.mape?.toFixed(2) ?? "—"}% vs base {forecast.metrics.evaluation.baselineMape?.toFixed(2) ?? "—"}% · 2σ {forecast.metrics.evaluation.envelopeCoverage?.toFixed(1) ?? "—"}%</span>
           </div>

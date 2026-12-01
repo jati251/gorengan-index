@@ -15,52 +15,52 @@ export function BlackRockEtfView({ data }: { data: WhaleRadarData }) {
     <div className="space-y-3">
       {/* Compact 4-Card IBIT KPI Strip */}
       <div className="grid gap-2 grid-cols-2 lg:grid-cols-4">
-        <div className="p-2.5 border border-[#757e8a] bg-[#2a2839] min-w-0">
-          <div className="flex items-center justify-between gap-1 text-xs text-zinc-400">
+        <div className="p-2.5 rounded-md border border-slate-700/80 bg-slate-950/70 min-w-0">
+          <div className="flex items-center justify-between gap-1 text-xs text-slate-400">
             <span>IBIT {id ? "Cadangan" : "Holdings"}</span>
             <span className="font-mono text-amber-300">{data.etfSummary.holdingsAsOf ?? "—"}</span>
           </div>
-          <div className="text-lg sm:text-xl font-mono font-bold text-amber-400 leading-tight mt-0.5 truncate">
+          <div className="text-lg sm:text-xl font-mono font-bold text-amber-400 leading-tight mt-0.5 truncate tabular-nums">
             {formatBtc(ibit.btcHeld)}
           </div>
-          <div className="text-xs font-mono text-zinc-400 truncate">{formatUsd(ibit.aumUsd, true)}</div>
+          <div className="text-xs font-mono text-slate-400 truncate tabular-nums">{formatUsd(ibit.aumUsd, true)}</div>
         </div>
 
-        <div className="p-2.5 border border-[#757e8a] bg-[#2a2839] min-w-0">
-          <div className="text-xs text-zinc-400">{id ? "Perubahan Terakhir" : "Latest BTC Change"}</div>
-          <div className={`text-lg sm:text-xl font-mono font-bold leading-tight mt-0.5 truncate ${
-            !latestChange || latestChange.holdingsChangeBtc === null ? "text-zinc-400"
+        <div className="p-2.5 rounded-md border border-slate-700/80 bg-slate-950/70 min-w-0">
+          <div className="text-xs text-slate-400">{id ? "Perubahan Terakhir" : "Latest BTC Change"}</div>
+          <div className={`text-lg sm:text-xl font-mono font-bold leading-tight mt-0.5 truncate tabular-nums ${
+            !latestChange || latestChange.holdingsChangeBtc === null ? "text-slate-400"
               : latestChange.holdingsChangeBtc > 0 ? "text-emerald-300"
-              : latestChange.holdingsChangeBtc < 0 ? "text-rose-300" : "text-zinc-200"
+              : latestChange.holdingsChangeBtc < 0 ? "text-rose-300" : "text-slate-200"
           }`}>
             {latestChange?.holdingsChangeBtc != null
               ? `${latestChange.holdingsChangeBtc > 0 ? "+" : ""}${formatBtc(latestChange.holdingsChangeBtc)}`
               : "—"}
           </div>
-          <div className="text-xs font-mono text-zinc-400 truncate">
+          <div className="text-xs font-mono text-slate-400 truncate">
             {latestChange ? `${latestChange.date} vs ${latestChange.previousHoldingsDate ?? "—"}` : "—"}
           </div>
         </div>
 
-        <div className="p-2.5 border border-[#757e8a] bg-[#2a2839] min-w-0">
-          <div className="text-xs text-zinc-400">{id ? "Arus Bersih 5 Hari" : "5-Day Net Flow"}</div>
-          <div className={`text-lg sm:text-xl font-mono font-bold leading-tight mt-0.5 truncate ${
-            fiveDay === null ? "text-zinc-400" : fiveDay >= 0 ? "text-emerald-300" : "text-rose-300"
+        <div className="p-2.5 rounded-md border border-slate-700/80 bg-slate-950/70 min-w-0">
+          <div className="text-xs text-slate-400">{id ? "Arus Bersih 5 Hari" : "5-Day Net Flow"}</div>
+          <div className={`text-lg sm:text-xl font-mono font-bold leading-tight mt-0.5 truncate tabular-nums ${
+            fiveDay === null ? "text-slate-400" : fiveDay >= 0 ? "text-emerald-300" : "text-rose-300"
           }`}>
             {fiveDay !== null ? `${fiveDay > 0 ? "+" : ""}${formatUsd(fiveDay, true)}` : "—"}
           </div>
-          <div className="text-xs text-zinc-400 truncate">{id ? "5 sesi laporan terakhir" : "Last 5 disclosure sessions"}</div>
+          <div className="text-xs text-slate-400 truncate">{id ? "5 sesi laporan terakhir" : "Last 5 disclosure sessions"}</div>
         </div>
 
-        <div className="p-2.5 border border-[#757e8a] bg-[#2a2839] min-w-0">
-          <div className="text-xs text-zinc-400">IBIT {id ? "Harga Sesi" : "Market Quote"}</div>
+        <div className="p-2.5 rounded-md border border-slate-700/80 bg-slate-950/70 min-w-0">
+          <div className="text-xs text-slate-400">IBIT {id ? "Harga Sesi" : "Market Quote"}</div>
           <div className="flex items-baseline gap-2 mt-0.5">
-            <span className="text-lg sm:text-xl font-mono font-bold text-zinc-100 leading-tight">{formatUsd(ibit.price)}</span>
-            <span className={`text-xs font-mono font-semibold ${ibit.changePercent24h != null && ibit.changePercent24h >= 0 ? "text-emerald-300" : "text-rose-300"}`}>
+            <span className="text-lg sm:text-xl font-mono font-bold text-slate-100 leading-tight tabular-nums">{formatUsd(ibit.price)}</span>
+            <span className={`text-xs font-mono font-semibold tabular-nums ${ibit.changePercent24h != null && ibit.changePercent24h >= 0 ? "text-emerald-300" : "text-rose-300"}`}>
               {formatPercent(ibit.changePercent24h)}
             </span>
           </div>
-          <div className="text-xs font-mono text-zinc-400 truncate">
+          <div className="text-xs font-mono text-slate-400 truncate tabular-nums">
             Vol: {ibit.volume24h?.toLocaleString() ?? "—"}
           </div>
         </div>
@@ -80,7 +80,7 @@ export function BlackRockEtfView({ data }: { data: WhaleRadarData }) {
           {data.etfSummary.allEtfs.map((etf) => (
             <article
               key={etf.symbol}
-              className="p-2.5 border border-[#757e8a] bg-[#2a2839] hover:border-amber-400/70 transition-colors space-y-1"
+              className="p-2.5 rounded-md border border-slate-700/80 bg-slate-950/70 hover:border-amber-400/60 transition-colors space-y-1"
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0">

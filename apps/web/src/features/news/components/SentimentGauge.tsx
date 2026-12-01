@@ -72,21 +72,20 @@ export function SentimentGauge({ compact = false }: { compact?: boolean }) {
   }
 
   return (
-    <div className="flex flex-col gap-2 p-3.5 rounded-xl bg-white/[0.025] backdrop-blur-xl border border-white/[0.08] shadow-[0_4px_24px_rgba(0,0,0,0.3)] font-mono select-none relative overflow-hidden">
-      <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/[0.15] to-transparent pointer-events-none" />
-      <a href="https://alternative.me/crypto/fear-and-greed-index/" target="_blank" rel="noopener noreferrer" className="text-[10px] underline text-slate-400">Alternative.me · Crypto only · {new Date(Number(sentiment?.timestamp) * 1000).toLocaleDateString()}</a>
+    <div className="flex flex-col gap-2 p-3 rounded-md bg-slate-950/60 border border-slate-700/70 font-mono select-none relative overflow-hidden">
+      <a href="https://alternative.me/crypto/fear-and-greed-index/" target="_blank" rel="noopener noreferrer" className="text-[10px] underline text-slate-400 hover:text-slate-200">Alternative.me · Crypto only · {new Date(Number(sentiment?.timestamp) * 1000).toLocaleDateString()}</a>
       <div className="flex items-center justify-between text-xs">
         <div className="flex items-center gap-1.5 text-slate-300">
           <Gauge className="w-3.5 h-3.5 text-emerald-400" />
           <span className="font-semibold text-slate-200">{dict.sentiment.title}</span>
         </div>
-        <div className={clsx("px-2 py-0.5 rounded-md text-[11px] font-bold border backdrop-blur-md", colorClass)}>
+        <div className={clsx("px-2 py-0.5 rounded text-[11px] font-bold border", colorClass)}>
           {isLoading ? "--" : `${value} · ${classification}`}
         </div>
       </div>
 
       {/* Meter Bar */}
-      <div className="w-full h-2.5 bg-black/40 rounded-full overflow-hidden relative border border-white/[0.08] p-0.5 shadow-inner">
+      <div className="w-full h-2 bg-slate-900 rounded-full overflow-hidden relative border border-slate-700/70 p-0.5">
         <div
           className={clsx("h-full transition-all duration-500 rounded-full", barColor)}
           style={{ width: `${value}%` }}

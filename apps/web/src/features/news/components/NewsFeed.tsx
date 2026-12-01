@@ -61,17 +61,17 @@ function NewsItem({ article }: { article: NewsArticle }) {
       href={article.link}
       target="_blank"
       rel="noopener noreferrer"
-      className="group flex flex-col gap-1 px-2.5 py-2 bg-[#3c3f5f] hover:bg-[#484d6e]/70 transition-colors cursor-pointer border-b border-white/[0.06] ui-fade-in"
+      className="group flex flex-col gap-1 px-2.5 py-2 bg-slate-900 hover:bg-slate-800/75 transition-colors cursor-pointer border-b border-slate-800/80 ui-fade-in"
     >
       {/* Header: Source + Time + Impact */}
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0">
+        <div className="flex items-center gap-1.5 min-w-0">
           <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 shrink-0">
             {article.source}
           </span>
           <span
             className={clsx(
-              "text-[9px] font-bold uppercase px-1 py-0 rounded border shrink-0 backdrop-blur-xs",
+              "text-[9px] font-bold uppercase px-1 py-0 rounded border shrink-0",
               impactConfig[article.impact]
             )}
           >
@@ -85,7 +85,7 @@ function NewsItem({ article }: { article: NewsArticle }) {
       </div>
 
       {/* Title */}
-      <p className="text-xs text-slate-200 leading-snug font-medium group-hover:text-white transition-colors line-clamp-2">
+      <p className="text-xs font-sans text-slate-200 leading-snug font-medium group-hover:text-white transition-colors line-clamp-2">
         {article.title}
         <ExternalLink className="w-3 h-3 text-slate-500 group-hover:text-slate-300 inline ml-1.5 -mt-0.5 transition-colors" />
       </p>
@@ -94,7 +94,7 @@ function NewsItem({ article }: { article: NewsArticle }) {
       <div className="flex items-center gap-1.5 flex-wrap">
         <span
           className={clsx(
-            "inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.5 rounded border backdrop-blur-xs",
+            "inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.5 rounded border",
             sentimentDetails.bg,
             sentimentDetails.color
           )}
@@ -105,7 +105,7 @@ function NewsItem({ article }: { article: NewsArticle }) {
         {article.symbols.slice(0, 3).map((sym) => (
           <span
             key={sym}
-            className="text-[9px] font-mono font-semibold text-[#f4c41b] bg-cyan-950/40 border border-cyan-800/30 px-1 py-0 rounded"
+            className="text-[9px] font-mono font-semibold text-amber-300 bg-amber-500/10 border border-amber-500/25 px-1.5 py-0.5 rounded leading-none"
           >
             {sym}
           </span>
@@ -120,11 +120,11 @@ export function NewsFeed() {
 
   return (
     <div className="flex flex-col h-full font-mono select-none overflow-hidden min-h-0">
-      {/* Header */}
-      <div className="flex items-center justify-between px-3 py-2.5 border-b border-white/[0.06] bg-[#3c3f5f] shrink-0">
+      {/* Compact Header */}
+      <div className="flex items-center justify-between px-3 py-1.5 border-b border-slate-700/70 bg-slate-950/50 shrink-0">
         <div className="flex items-center gap-2">
-          <Newspaper className="w-3.5 h-3.5 text-[#f4c41b]" />
-          <span className="text-sm font-bold uppercase tracking-wide text-slate-200">
+          <Newspaper className="w-3.5 h-3.5 text-amber-400" />
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-200">
             Market Wire
           </span>
           {articles && (
@@ -137,13 +137,13 @@ export function NewsFeed() {
           type="button"
           onClick={() => refetch()}
           disabled={isFetching}
-          className="min-h-10 min-w-10 flex items-center justify-center hover:bg-white/[0.08] transition-colors cursor-pointer disabled:opacity-50"
+          className="h-7 w-7 rounded flex items-center justify-center hover:bg-white/[0.06] transition-colors cursor-pointer disabled:opacity-50"
           aria-label="Refresh news"
           title="Refresh news"
         >
           <RefreshCw
             className={clsx(
-              "w-3 h-3 text-slate-400 hover:text-white transition-colors",
+              "w-3.5 h-3.5 text-slate-400 hover:text-white transition-colors",
               isFetching && "animate-spin"
             )}
           />
@@ -157,7 +157,7 @@ export function NewsFeed() {
         ) : !articles?.length ? (
           <DataState error={isError} onRetry={() => refetch()} />
         ) : (
-          <div className="grid grid-cols-1 xl:grid-cols-2 gap-px bg-white/[0.06]">
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-px bg-slate-800/60">
             {articles.map((article) => (
               <NewsItem key={article.id} article={article} />
             ))}

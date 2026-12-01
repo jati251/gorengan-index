@@ -58,11 +58,11 @@ function getWatchlistSymbolColor(isSelected: boolean, isUs: boolean, isId: boole
   return "text-emerald-400";
 }
 
-function getCategoryBadgeInfo(isUs: boolean, isId: boolean, isFx: boolean) {
-  if (isUs) return { label: "US", colorClass: "bg-cyan-950/60 text-cyan-400 border-cyan-800/40" };
-  if (isId) return { label: "IDX", colorClass: "bg-amber-950/60 text-amber-400 border-amber-800/40" };
-  if (isFx) return { label: "FX", colorClass: "bg-blue-950/60 text-blue-400 border-blue-800/40" };
-  return { label: "CRYPTO", colorClass: "bg-emerald-950/60 text-emerald-400 border-emerald-800/40" };
+function getCategoryDotClass(isUs: boolean, isId: boolean, isFx: boolean): { dot: string; label: string } {
+  if (isUs) return { dot: "bg-cyan-400", label: "US" };
+  if (isId) return { dot: "bg-amber-400", label: "IDX" };
+  if (isFx) return { dot: "bg-blue-400", label: "FX" };
+  return { dot: "bg-emerald-400", label: "CRYPTO" };
 }
 
 function getWatchlistDirectionArrowClass(direction?: "up" | "down" | "neutral"): string {
@@ -80,12 +80,12 @@ export function WatchlistSidebar({ symbols, onSelectSymbol, isLoading = false }:
   const [tab, setTab] = useState<"favorites" | "all">("all");
   const [trendFilter, setTrendFilter] = useState<"all" | "gainers" | "losers">("all");
 
-  const categories: { id: MarketCategory; label: string }[] = useMemo(() => [
-    { id: "all", label: dict.watchlist.categories.all },
-    { id: "crypto", label: dict.watchlist.categories.crypto },
-    { id: "fx", label: dict.watchlist.categories.fx },
-    { id: "us_stocks", label: dict.watchlist.categories.us },
-    { id: "idx_stocks", label: dict.watchlist.categories.idx },
+  const categories: { id: MarketCategory; label: string; shortLabel: string }[] = useMemo(() => [
+    { id: "all", label: dict.watchlist.categories.all, shortLabel: dict.watchlist.categories.all },
+    { id: "crypto", label: dict.watchlist.categories.crypto, shortLabel: "CRY" },
+    { id: "fx", label: dict.watchlist.categories.fx, shortLabel: "FX" },
+    { id: "us_stocks", label: dict.watchlist.categories.us, shortLabel: dict.watchlist.categories.us },
+    { id: "idx_stocks", label: dict.watchlist.categories.idx, shortLabel: dict.watchlist.categories.idx },
   ], [dict]);
 
   const queryClient = useQueryClient();
@@ -189,67 +189,66 @@ export function WatchlistSidebar({ symbols, onSelectSymbol, isLoading = false }:
   };
 
   return (
-    <div className="terminal-watchlist flex flex-col h-full bg-[#3c3f5f] font-mono select-none overflow-hidden min-h-0">
-      {/* 1. Category Switcher (ALL | CRYPTO | FOREX | US | IDX) */}
-      <div className="p-2.5 border-b border-slate-700/80 bg-slate-950/30 space-y-2 shrink-0">
-        <div className="flex items-center gap-0.5 bg-slate-950 p-0.5 rounded-[4px] border border-slate-700/90 text-[10px]">
+    <div className="terminal-watchlist flex flex-col h-full bg-slate-900 font-mono select-none overflow-hidden min-h-0">
+      {/* Compact 3-tier header (~100px total) */}
+      <div className="p-2 border-b border-slate-700/70 bg-slate-900 space-y-1.5 shrink-0">
+        {/* 1. Category Switcher (ALL | CRY | FX | US | IDX) */}
+        <div className="grid grid-cols-5 gap-0.5 bg-slate-950 p-0.5 rounded-md border border-slate-700/80 text-[10px]">
           {categories.map((cat) => {
             const isActive = selectedCategory === cat.id;
             return (
               <button
                 key={cat.id}
                 type="button"
+                title={cat.label}
                 onClick={() => handleCategorySelect(cat.id)}
                 className={clsx(
-                  "flex-auto py-1.5 px-1.5 rounded-[3px] transition-all cursor-pointer flex items-center justify-center font-bold tracking-tight text-center border",
+                  "h-6 px-1 rounded transition-colors cursor-pointer flex items-center justify-center font-semibold tracking-tight border",
                   isActive
-                    ? clsx(CATEGORY_ACTIVE_COLORS[cat.id] ?? "text-emerald-400", "bg-slate-800 border-slate-600 shadow-[1px_1px_0_#05060c]")
+                    ? clsx(CATEGORY_ACTIVE_COLORS[cat.id] ?? "text-emerald-400", "bg-slate-800 border-slate-600/80")
                     : "border-transparent text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]"
                 )}
               >
-                <span className="flex items-center justify-center whitespace-nowrap text-[10px]">
-                  {cat.label}
+                <span className="whitespace-nowrap text-[10px] leading-none">
+                  {cat.shortLabel}
                 </span>
               </button>
             );
           })}
         </div>
 
-        {/* Search Input with Suggestion Dropdown */}
-        <div ref={searchContainerRef} className="relative">
-          <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-400 pointer-events-none" />
-          <input
-            type="text"
-            placeholder={searchPlaceholder}
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              setIsDropdownOpen(true);
-            }}
-            onFocus={() => {
-              if (search.trim().length > 0) setIsDropdownOpen(true);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-                setCommittedSearch(search.trim());
-                setIsDropdownOpen(false);
-              } else if (e.key === "Escape" && isDropdownOpen) {
-                e.preventDefault();
-                e.stopPropagation();
-                setIsDropdownOpen(false);
-              }
-            }}
-            className={clsx(
-              "w-full bg-slate-950 border border-slate-700 focus:border-amber-400 rounded-[4px] py-1.5 pl-8 text-xs text-slate-100 placeholder-slate-500 focus:outline-hidden transition-all",
-              search ? "pr-14" : "pr-2.5"
-            )}
-          />
-          {search && (
-            <div className="absolute right-2 top-2 flex items-center gap-1.5">
-              <span className="text-[9px] font-mono text-emerald-400/80 bg-emerald-500/10 border border-emerald-500/25 px-1 rounded">
-                ↵
-              </span>
+        {/* 2. Search Input + Inline Favorites Toggle */}
+        <div className="flex items-center gap-1">
+          <div ref={searchContainerRef} className="relative flex-1 min-w-0">
+            <Search className="w-3 h-3 absolute left-2 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+            <input
+              type="text"
+              placeholder={searchPlaceholder}
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setIsDropdownOpen(true);
+              }}
+              onFocus={() => {
+                if (search.trim().length > 0) setIsDropdownOpen(true);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  setCommittedSearch(search.trim());
+                  setIsDropdownOpen(false);
+                } else if (e.key === "Escape" && isDropdownOpen) {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setIsDropdownOpen(false);
+                }
+              }}
+              className={clsx(
+                "w-full h-7 bg-slate-950 border border-slate-700/80 focus:border-amber-400/80 rounded-md pl-7 text-[11px] text-slate-100 placeholder-slate-500 focus:outline-hidden transition-colors",
+                search ? "pr-6" : "pr-2"
+              )}
+            />
+            {search && (
               <button
                 type="button"
                 aria-label="Clear search"
@@ -258,26 +257,25 @@ export function WatchlistSidebar({ symbols, onSelectSymbol, isLoading = false }:
                   setCommittedSearch("");
                   setIsDropdownOpen(false);
                 }}
-                className="text-slate-400 hover:text-white cursor-pointer"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white cursor-pointer p-0.5"
                 title="Clear search"
               >
-                <X className="w-3.5 h-3.5" />
+                <X className="w-3 h-3" />
               </button>
-            </div>
-          )}
+            )}
 
-          {/* Suggestion Dropdown */}
-          {isDropdownOpen && search.trim().length > 0 && (
-            <div
-              className="ui-pop-in absolute left-0 right-0 top-full mt-1 z-50 bg-[#2a2839] border border-white/[0.14] rounded-lg shadow-2xl backdrop-blur-xl overflow-hidden font-mono text-left"
-            >
-                <div className="px-2.5 py-1 bg-[#3c3f5f]/90 border-b border-white/[0.08] text-[9px] uppercase tracking-wider text-slate-400 font-semibold flex items-center justify-between">
-                  <span>Matching Markets</span>
-                  <span>{suggestions.length} results</span>
+            {/* Suggestion Dropdown */}
+            {isDropdownOpen && search.trim().length > 0 && (
+              <div
+                className="ui-pop-in absolute left-0 right-0 top-full mt-1 z-50 bg-slate-900 border border-slate-700 rounded-md shadow-2xl overflow-hidden font-mono text-left"
+              >
+                <div className="px-2 py-1 bg-slate-800/80 border-b border-slate-700/70 text-[9px] uppercase tracking-wider text-slate-400 font-semibold flex items-center justify-between">
+                  <span>Matching</span>
+                  <span>{suggestions.length}</span>
                 </div>
                 {suggestions.length === 0 ? (
-                  <div className="p-2.5 text-center text-xs text-slate-400 italic">
-                    No matching symbol · Press Enter to search
+                  <div className="p-2 text-center text-[11px] text-slate-400">
+                    No match · Enter to filter
                   </div>
                 ) : (
                   <div className="max-h-[220px] overflow-y-auto divide-y divide-white/[0.04]">
@@ -295,107 +293,90 @@ export function WatchlistSidebar({ symbols, onSelectSymbol, isLoading = false }:
                             setSearch("");
                             setCommittedSearch("");
                           }}
-                          className="w-full text-left px-2.5 py-1.5 flex items-center justify-between gap-1.5 hover:bg-white/[0.06] transition-colors cursor-pointer"
+                          className="w-full text-left px-2 py-1.5 flex items-center justify-between gap-1.5 hover:bg-white/[0.05] transition-colors cursor-pointer"
                         >
                           <div className="min-w-0">
-                            <div className="font-bold text-xs text-emerald-300">{sym.id}</div>
-                            <div className="text-[10px] text-slate-400 truncate">{sym.name}</div>
+                            <div className="font-semibold text-[11px] text-slate-100 truncate">{sym.id}</div>
+                            {sym.name !== sym.id && (
+                              <div className="text-[10px] text-slate-400 truncate">{sym.name}</div>
+                            )}
                           </div>
-                          <div className="text-right shrink-0">
-                            <span
-                              className={clsx(
-                                "text-[10px] px-1 py-0.2 rounded font-semibold tabular-nums",
-                                isPositive ? "bg-emerald-500/20 text-emerald-400" : "bg-rose-500/20 text-rose-400"
-                              )}
-                            >
-                              {formatPercent(ticker?.changePercent24h)}
-                            </span>
-                          </div>
+                          <span
+                            className={clsx(
+                              "text-[10px] font-semibold tabular-nums shrink-0",
+                              isPositive ? "text-emerald-400" : "text-rose-400"
+                            )}
+                          >
+                            {formatPercent(ticker?.changePercent24h)}
+                          </span>
                         </button>
                       );
                     })}
                   </div>
                 )}
               </div>
-          )}
-        </div>
+            )}
+          </div>
 
-        {/* Watchlist & All Tabs */}
-        <div className="grid grid-cols-2 gap-1 bg-slate-950 p-0.5 rounded-[4px] border border-slate-700/90 text-[10px]">
           <button
             type="button"
-            onClick={() => setTab("favorites")}
+            aria-pressed={tab === "favorites"}
+            title={`${dict.watchlist.tabs.favorites} (${categoryFavorites.length})`}
+            onClick={() => setTab((prev) => (prev === "favorites" ? "all" : "favorites"))}
             className={clsx(
-              "py-1.5 px-1 rounded-[3px] transition-all cursor-pointer flex items-center justify-center gap-1 border whitespace-nowrap",
+              "h-7 px-2 rounded-md border text-[10px] font-semibold transition-colors cursor-pointer flex items-center gap-1 shrink-0",
               tab === "favorites"
-                ? "bg-slate-800 border-slate-600 text-amber-400 font-bold shadow-[1px_1px_0_#05060c]"
-                : "border-transparent text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]"
+                ? "bg-amber-500/15 border-amber-500/45 text-amber-300"
+                : "bg-slate-950 border-slate-700/80 text-slate-400 hover:text-slate-200 hover:border-slate-600"
             )}
           >
-            <Star className="w-2.5 h-2.5 shrink-0 fill-current text-amber-400" />
-            <span>{dict.watchlist.tabs.favorites} ({categoryFavorites.length})</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setTab("all")}
-            className={clsx(
-              "py-1.5 px-1 rounded-[3px] transition-all cursor-pointer flex items-center justify-center border whitespace-nowrap",
-              tab === "all"
-                ? "bg-slate-800 border-slate-600 text-emerald-400 font-bold shadow-[1px_1px_0_#05060c]"
-                : "border-transparent text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]"
-            )}
-          >
-            <span>{dict.watchlist.tabs.all} ({categoryMatchedSymbols.length})</span>
+            <Star className={clsx("w-3 h-3 shrink-0", tab === "favorites" ? "fill-amber-400 text-amber-400" : "text-slate-400")} />
+            <span className="tabular-nums">{categoryFavorites.length}</span>
           </button>
         </div>
 
-        {/* Trend Filter (ALL | GAINERS | LOSERS) — stacked label + count for zero collision */}
-        <div className="grid grid-cols-3 gap-1 bg-slate-950 p-0.5 rounded-[4px] border border-slate-700/90">
+        {/* 3. Single-Row Trend Filter (All | ▲ Up | ▼ Down) */}
+        <div className="grid grid-cols-3 gap-0.5 bg-slate-950 p-0.5 rounded-md border border-slate-700/80 text-[10px]">
           <button
             type="button"
             onClick={() => setTrendFilter("all")}
             className={clsx(
-              "py-1.5 px-1 rounded-[3px] transition-all cursor-pointer flex flex-col items-center justify-center gap-0.5 border min-w-0",
+              "h-6 px-1 rounded transition-colors cursor-pointer flex items-center justify-center gap-1 border min-w-0",
               trendFilter === "all"
-                ? "bg-slate-800 text-slate-100 border-slate-600 shadow-[1px_1px_0_#05060c]"
+                ? "bg-slate-800 text-slate-100 border-slate-600/80 font-semibold"
                 : "text-slate-400 border-transparent hover:text-slate-200 hover:bg-white/[0.04]"
             )}
           >
-            <span className="text-[9px] uppercase tracking-wider leading-none font-semibold">{dict.watchlist.trendFilters.all}</span>
-            <span className="text-[10.5px] font-bold tabular-nums leading-none">{baseSymbols.length}</span>
+            <span className="truncate">{dict.watchlist.trendFilters.all}</span>
+            <span className="tabular-nums text-slate-300">{baseSymbols.length}</span>
           </button>
           <button
             type="button"
             onClick={() => setTrendFilter((prev) => (prev === "gainers" ? "all" : "gainers"))}
+            title={dict.watchlist.trendFilters.gainers}
             className={clsx(
-              "py-1.5 px-1 rounded-[3px] transition-all cursor-pointer flex flex-col items-center justify-center gap-0.5 border min-w-0",
+              "h-6 px-1 rounded transition-colors cursor-pointer flex items-center justify-center gap-1 border min-w-0",
               trendFilter === "gainers"
-                ? "bg-emerald-500/18 text-emerald-300 border-emerald-500/45 shadow-[1px_1px_0_#05060c]"
+                ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/45 font-semibold"
                 : "text-emerald-400/85 border-transparent hover:text-emerald-300 hover:bg-emerald-500/10"
             )}
           >
-            <span className="flex items-center gap-0.5 text-[9px] uppercase tracking-wider leading-none font-semibold">
-              <TrendingUp className="w-2.5 h-2.5 shrink-0" />
-              {dict.watchlist.trendFilters.gainers}
-            </span>
-            <span className="text-[10.5px] font-bold tabular-nums leading-none">{gainersCount}</span>
+            <TrendingUp className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />
+            <span className="tabular-nums">{gainersCount}</span>
           </button>
           <button
             type="button"
             onClick={() => setTrendFilter((prev) => (prev === "losers" ? "all" : "losers"))}
+            title={dict.watchlist.trendFilters.losers}
             className={clsx(
-              "py-1.5 px-1 rounded-[3px] transition-all cursor-pointer flex flex-col items-center justify-center gap-0.5 border min-w-0",
+              "h-6 px-1 rounded transition-colors cursor-pointer flex items-center justify-center gap-1 border min-w-0",
               trendFilter === "losers"
-                ? "bg-rose-500/18 text-rose-300 border-rose-500/45 shadow-[1px_1px_0_#05060c]"
+                ? "bg-rose-500/15 text-rose-300 border-rose-500/45 font-semibold"
                 : "text-rose-400/85 border-transparent hover:text-rose-300 hover:bg-rose-500/10"
             )}
           >
-            <span className="flex items-center gap-0.5 text-[9px] uppercase tracking-wider leading-none font-semibold">
-              <TrendingDown className="w-2.5 h-2.5 shrink-0" />
-              {dict.watchlist.trendFilters.losers}
-            </span>
-            <span className="text-[10.5px] font-bold tabular-nums leading-none">{losersCount}</span>
+            <TrendingDown className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />
+            <span className="tabular-nums">{losersCount}</span>
           </button>
         </div>
       </div>
@@ -528,11 +509,11 @@ export function WatchlistSidebar({ symbols, onSelectSymbol, isLoading = false }:
                     }
                   }}
                   className={clsx(
-                    "p-3 flex items-center justify-between cursor-pointer transition-all duration-150 group",
+                    "px-2 py-1.5 flex items-center justify-between gap-1.5 cursor-pointer transition-colors duration-150 group",
                     getWatchlistItemClass(isSelected, isUs, isId, isFx)
                   )}
                 >
-                  <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="flex items-center gap-1.5 min-w-0">
                     <button
                       type="button"
                       onClick={(e) => {
@@ -541,83 +522,81 @@ export function WatchlistSidebar({ symbols, onSelectSymbol, isLoading = false }:
                       }}
                       aria-label={`${isStarred ? dict.watchlist.favoriteActions.remove : dict.watchlist.favoriteActions.add}: ${sym.id}`}
                       aria-pressed={isStarred}
-                      className="cursor-pointer text-slate-400 hover:text-yellow-400 shrink-0 min-w-8 min-h-8 flex items-center justify-center"
+                      className="cursor-pointer shrink-0 w-5 h-6 flex items-center justify-center rounded hover:bg-white/[0.06]"
                     >
                       <Star
                         className={clsx(
-                          "w-3.5 h-3.5 transition-colors",
+                          "w-3 h-3 transition-colors",
                           isStarred
-                            ? "text-yellow-400 fill-yellow-400"
-                            : "text-slate-600 hover:text-slate-400"
+                            ? "text-amber-400 fill-amber-400"
+                            : "text-slate-600 opacity-60 group-hover:opacity-100 hover:text-slate-300"
                         )}
                       />
                     </button>
 
                     <div className="min-w-0">
-                      <div className="flex items-center gap-1.5 flex-wrap">
+                      <div className="flex items-center gap-1.5">
+                        {selectedCategory === "all" && (() => {
+                          const catDot = getCategoryDotClass(isUs, isId, isFx);
+                          return (
+                            <span
+                              title={catDot.label}
+                              className={clsx("w-1.5 h-1.5 rounded-none shrink-0", catDot.dot)}
+                            />
+                          );
+                        })()}
                         <span
                           className={clsx(
-                            "font-semibold text-xs truncate",
+                            "font-semibold text-[11.5px] leading-tight truncate",
                             getWatchlistSymbolColor(isSelected, isUs, isId, isFx)
                           )}
                         >
                           {sym.id}
                         </span>
-
-                        {/* Category badge in ALL mode */}
-                        {selectedCategory === "all" && (() => {
-                          const catBadge = getCategoryBadgeInfo(isUs, isId, isFx);
-                          return (
-                            <span
-                              className={clsx(
-                                "text-[8px] font-bold px-1 py-0.2 rounded border",
-                                catBadge.colorClass
-                              )}
-                            >
-                              {catBadge.label}
-                            </span>
-                          );
-                        })()}
-
                         {sym.isTokenizedMetal && (
-                          <span className="text-[9px] px-1 py-0.2 rounded bg-yellow-950/70 text-yellow-400 border border-yellow-800/40">
-                            GOLD
-                          </span>
-                        )}
-
-                        {badgeInfo && (
-                          <span
-                            className={clsx(
-                              "text-[8px] font-bold px-1 py-0.2 rounded border tracking-wider",
-                              badgeInfo.colorClass
-                            )}
-                          >
-                            {badgeInfo.label}
+                          <span className="text-[8px] px-1 rounded bg-amber-950/70 text-amber-400 border border-amber-800/40 shrink-0">
+                            AU
                           </span>
                         )}
                       </div>
-                      <span className="text-[10px] text-slate-500 block leading-tight truncate">
-                        {sym.name}
-                      </span>
+                      {(sym.name && sym.name !== sym.id) || badgeInfo ? (
+                        <div className="flex items-center gap-1 mt-0.5 min-w-0">
+                          {sym.name && sym.name !== sym.id && (
+                            <span className="text-[10px] text-slate-400 block leading-none truncate">
+                              {sym.name}
+                            </span>
+                          )}
+                          {badgeInfo && (
+                            <span
+                              className={clsx(
+                                "text-[8px] font-semibold px-1 rounded border leading-tight shrink-0",
+                                badgeInfo.colorClass
+                              )}
+                            >
+                              {badgeInfo.label}
+                            </span>
+                          )}
+                        </div>
+                      ) : null}
                     </div>
                   </div>
 
-                  {/* Price & Direction Flash */}
-                  <div className="text-right shrink-0 pl-2">
+                  {/* Price & Compact Percent */}
+                  <div className="text-right shrink-0 pl-1">
                     <div
                       data-direction={direction}
                       className={clsx(
-                        "text-xs font-semibold tabular-nums px-1.5 py-0.5 border rounded flex items-center justify-end gap-1 font-mono transition-colors duration-200",
-                        direction === "up" && "price-glow-up",
-                        direction === "down" && "price-glow-down",
-                        direction === "neutral" && "text-slate-200 bg-transparent border-transparent"
+                        "text-[11.5px] font-semibold tabular-nums flex items-center justify-end gap-0.5 leading-tight font-mono transition-colors duration-200",
+                        direction === "up" && "text-emerald-300",
+                        direction === "down" && "text-rose-300",
+                        direction === "neutral" && "text-slate-100"
                       )}
                     >
                       <span>{formattedPrice}</span>
                       <span
                         aria-hidden="true"
                         className={clsx(
-                          "w-2.5 h-2.5 inline-flex items-center justify-center shrink-0 text-[8px] font-black leading-none transition-all duration-300",
+                          "w-2 inline-flex items-center justify-center shrink-0 text-[7px] font-black leading-none transition-all duration-300",
                           getWatchlistDirectionArrowClass(direction)
                         )}
                       >
@@ -627,18 +606,11 @@ export function WatchlistSidebar({ symbols, onSelectSymbol, isLoading = false }:
 
                     <div
                       className={clsx(
-                        "text-[10px] font-medium flex items-center justify-end gap-0.5 mt-0.5 px-1 py-0.2 rounded border transition-colors",
-                        isPositive
-                          ? "text-emerald-400 bg-emerald-500/10 border-emerald-500/20"
-                          : "text-rose-400 bg-rose-500/10 border-rose-500/20"
+                        "text-[10px] font-medium tabular-nums leading-tight mt-0.5",
+                        isPositive ? "text-emerald-400" : "text-rose-400"
                       )}
                     >
-                      {isPositive ? (
-                        <TrendingUp className="w-2.5 h-2.5" />
-                      ) : (
-                        <TrendingDown className="w-2.5 h-2.5" />
-                      )}
-                      <span>{formatPercent(ticker?.changePercent24h)}</span>
+                      {formatPercent(ticker?.changePercent24h)}
                     </div>
                   </div>
                 </div>

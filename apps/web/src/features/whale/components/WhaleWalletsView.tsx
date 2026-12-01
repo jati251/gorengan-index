@@ -34,15 +34,15 @@ export function WhaleWalletsView({ data }: { data: WhaleRadarData }) {
     <div className="space-y-3">
       {/* Compact Stats Strip */}
       <div className="grid gap-2 grid-cols-2">
-        <div className="p-2.5 border border-[#757e8a] bg-[#2a2839]">
-          <p className="text-xs text-zinc-400">{id ? "Saldo alamat pantauan" : "Tracked balances"}</p>
-          <strong className="text-lg sm:text-xl font-mono font-bold text-amber-400 block">{formatBtc(data.stats.topWhalesHoldingsBtc)}</strong>
+        <div className="p-2.5 rounded-md border border-slate-700/80 bg-slate-950/70">
+          <p className="text-xs text-slate-400">{id ? "Saldo alamat pantauan" : "Tracked balances"}</p>
+          <strong className="text-lg sm:text-xl font-mono font-bold text-amber-400 block tabular-nums">{formatBtc(data.stats.topWhalesHoldingsBtc)}</strong>
         </div>
-        <div className="p-2.5 border border-[#757e8a] bg-[#2a2839]">
-          <p className="text-xs text-zinc-400">{id ? "Porsi suplai ditambang" : "Share of mined supply"}</p>
+        <div className="p-2.5 rounded-md border border-slate-700/80 bg-slate-950/70">
+          <p className="text-xs text-slate-400">{id ? "Porsi suplai ditambang" : "Share of mined supply"}</p>
           <div className="flex items-baseline gap-2">
-            <strong className="text-lg sm:text-xl font-mono font-bold text-cyan-300">{formatPercent(data.stats.topWhalesSupplySharePercent, false)}</strong>
-            <span className="text-xs text-zinc-400 font-mono">{formatBtc(data.stats.circulatingSupplyBtc, 0)}</span>
+            <strong className="text-lg sm:text-xl font-mono font-bold text-cyan-300 tabular-nums">{formatPercent(data.stats.topWhalesSupplySharePercent, false)}</strong>
+            <span className="text-xs text-slate-400 font-mono tabular-nums">{formatBtc(data.stats.circulatingSupplyBtc, 0)}</span>
           </div>
         </div>
       </div>
@@ -59,7 +59,7 @@ export function WhaleWalletsView({ data }: { data: WhaleRadarData }) {
         {!data.whaleEntities.length && <p role="status" className="text-xs text-zinc-400">{id ? "Saldo alamat belum tersedia." : "Address balances unavailable."}</p>}
         <div className="grid gap-2 lg:grid-cols-2">
           {data.whaleEntities.map((w) => (
-            <article key={w.id} className="p-2.5 border border-[#757e8a] bg-[#2a2839] space-y-1 hover:border-amber-400/60 transition-colors">
+            <article key={w.id} className="p-2.5 rounded-md border border-slate-700/80 bg-slate-950/70 space-y-1 hover:border-amber-400/50 transition-colors">
               <div className="flex items-center justify-between gap-2">
                 <a href={w.explorerUrl} target="_blank" rel="noopener noreferrer" className="underline font-mono text-xs text-amber-300 hover:text-amber-200 truncate">
                   {w.address}
@@ -87,7 +87,7 @@ export function WhaleWalletsView({ data }: { data: WhaleRadarData }) {
               step="1"
               value={minimum}
               onChange={(e) => setMinimum(Math.max(5, Number(e.target.value) || 5))}
-              className="w-20 bg-[#2a2839] border border-[#757e8a] px-2 py-1 font-mono text-zinc-100 text-xs"
+              className="w-20 rounded bg-slate-950 border border-slate-700/80 px-2 py-1 font-mono text-slate-100 text-xs"
             />
           </label>
           <span className="text-xs text-zinc-400 font-mono">
@@ -98,7 +98,7 @@ export function WhaleWalletsView({ data }: { data: WhaleRadarData }) {
         {!transactions.length && <p role="status" className="text-xs text-zinc-400">{id ? "Tidak ada transaksi di atas ambang ini." : "No transactions above this threshold."}</p>}
         <div className="grid gap-1.5 lg:grid-cols-2">
           {transactions.map((tx) => (
-            <article key={tx.txid} className="px-2.5 py-2 border border-[#757e8a] bg-[#2a2839] flex items-center justify-between gap-2 hover:border-amber-400/60 transition-colors">
+            <article key={tx.txid} className="px-2.5 py-2 rounded-md border border-slate-700/80 bg-slate-950/70 flex items-center justify-between gap-2 hover:border-amber-400/50 transition-colors">
               <div className="min-w-0">
                 <a href={tx.explorerUrl} target="_blank" rel="noopener noreferrer" className="font-mono underline text-amber-300 text-xs block truncate">
                   {tx.txidShort}

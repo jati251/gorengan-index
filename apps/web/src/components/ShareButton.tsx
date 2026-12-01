@@ -160,11 +160,11 @@ export function ShareButton({
         className={
           variant === "hero"
             ? "secondary-action"
-            : "inline-flex items-center justify-center gap-1.5 min-h-[34px] px-3 py-1.5 rounded-md border border-slate-600 bg-slate-800 text-slate-200 font-mono text-xs font-semibold leading-none transition-colors hover:bg-slate-700 hover:border-amber-400 hover:text-amber-400"
+            : "desk-button desk-share-btn"
         }
       >
-        <Share2 className="size-4 shrink-0" aria-hidden="true" />
-        <span>{isId ? "Bagikan" : "Share"}</span>
+        <Share2 className="size-3.5 shrink-0" aria-hidden="true" />
+        <span className={variant === "toolbar" ? "hidden xl:inline" : undefined}>{isId ? "Bagikan" : "Share"}</span>
       </button>
 
       {open && (

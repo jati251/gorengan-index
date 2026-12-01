@@ -19,23 +19,23 @@ import type { StatCardProps } from "../types";
 
 function StatCard({ label, value, icon, accent = "slate", subtext }: StatCardProps) {
   const accentClasses = {
-    emerald: "text-emerald-300 bg-[#3c3f5f] border-[#3978a8]",
-    rose: "text-rose-300 bg-[#3c3f5f] border-[#613e7b]",
-    cyan: "text-[#c3e6eb] bg-[#3c3f5f] border-[#3978a8]",
-    amber: "text-amber-300 bg-[#3c3f5f] border-[#c66616]",
-    slate: "text-slate-200 bg-[#3c3f5f] border-[#55607e]",
+    emerald: "text-emerald-400 bg-slate-950/60 border-emerald-500/25",
+    rose: "text-rose-400 bg-slate-950/60 border-rose-500/25",
+    cyan: "text-cyan-400 bg-slate-950/60 border-cyan-500/25",
+    amber: "text-amber-400 bg-slate-950/60 border-amber-500/25",
+    slate: "text-slate-300 bg-slate-950/60 border-slate-700/70",
   };
 
   return (
-    <div className={clsx("flex items-center gap-2 px-2.5 py-2 border font-mono min-w-0", accentClasses[accent])}>
-      <div className="shrink-0">{icon}</div>
+    <div className={clsx("flex items-center gap-2 px-2.5 py-2 rounded-md border font-mono min-w-0", accentClasses[accent])}>
+      <div className="shrink-0 opacity-85">{icon}</div>
       <div className="min-w-0 flex-1">
-        <div className="text-[10px] uppercase tracking-wide text-slate-300 font-semibold truncate">
+        <div className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold truncate">
           {label}
         </div>
-        <div className="text-base font-bold tabular-nums truncate text-white">{value}</div>
+        <div className="text-sm font-bold tabular-nums truncate text-slate-100">{value}</div>
         {subtext && (
-          <div className="text-[10px] text-slate-400 font-mono truncate">{subtext}</div>
+          <div className="text-[10px] text-slate-500 font-mono truncate">{subtext}</div>
         )}
       </div>
     </div>
@@ -150,12 +150,12 @@ export function MarketStats() {
         />
       </div>
 
-      <div className="border border-[#55607e] bg-[#3c3f5f] p-2.5 font-mono">
-        <div className="flex items-center justify-between gap-2 text-xs text-slate-200 mb-2">
+      <div className="rounded-md border border-slate-700/70 bg-slate-950/60 p-2.5 font-mono">
+        <div className="flex items-center justify-between gap-2 text-[11px] text-slate-300 mb-1.5">
           <span>{dict.marketStats.labels.marketBreadth}</span>
-          <span>{totalActive > 0 ? `${gainersCount} up / ${losersCount} down` : dict.landing.tape.waitingForPrice}</span>
+          <span className="tabular-nums">{totalActive > 0 ? `${gainersCount} up / ${losersCount} down` : dict.landing.tape.waitingForPrice}</span>
         </div>
-        {totalActive > 0 && <div className="flex h-2 bg-[#2a2839]" role="img" aria-label={`${gainersPercent}% gainers, ${losersPercent}% losers`}>
+        {totalActive > 0 && <div className="flex h-1.5 rounded-full overflow-hidden bg-slate-800" role="img" aria-label={`${gainersPercent}% gainers, ${losersPercent}% losers`}>
           <div className="h-full bg-emerald-400" style={{ width: `${gainersPercent}%` }} />
           <div className="h-full bg-rose-400" style={{ width: `${losersPercent}%` }} />
         </div>}

@@ -33,10 +33,13 @@ export function DeviceClock() {
   const [timeStr, tzStr] = clockValue.split("|");
 
   return (
-    <div className="flex items-center gap-1.5 text-xs font-mono text-slate-300 bg-slate-900/60 px-2 py-0.5 rounded border border-slate-800/80 select-none">
-      <Clock className="w-3.5 h-3.5 text-emerald-400 animate-pulse" />
-      <span className="font-semibold text-slate-100 tabular-nums">{timeStr}</span>
-      <span className="text-[10px] text-emerald-400 font-medium px-1 bg-emerald-950/40 rounded border border-emerald-900/40">
+    <div
+      className="flex items-center gap-1.5 text-[11px] font-mono text-slate-300 select-none"
+      title={`Local time (${tzStr})`}
+    >
+      <Clock className="w-3 h-3 text-slate-400 shrink-0" aria-hidden="true" />
+      <span className="font-semibold text-slate-200 tabular-nums">{timeStr}</span>
+      <span className="hidden 2xl:inline text-[10px] text-slate-400 font-medium">
         {tzStr}
       </span>
     </div>

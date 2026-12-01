@@ -93,7 +93,7 @@ function CryptoIntelWorkspace() {
         <div className="desk-panel-head flex-wrap gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <h2>{t("Crypto Intel & Order Flow", "Crypto Intel & Order Flow")}</h2>
-            <span className="text-xs font-mono text-amber-300 bg-[#2a2839] border border-[#757e8a] px-1.5 py-0.5 shrink-0">{symbol} · {timeframe}</span>
+            <span className="text-[11px] font-mono text-amber-300 bg-slate-950 border border-slate-700/80 rounded px-1.5 py-0.5 shrink-0">{symbol} · {timeframe}</span>
           </div>
           <button
             type="button"
@@ -127,28 +127,28 @@ function CryptoIntelWorkspace() {
           ) : null}
           {/* Compact Hero Composite Score Banner */}
           {composite && (
-            <div className="p-2.5 sm:p-3 bg-[#2a2839] border border-[#757e8a] space-y-2">
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#757e8a]/50">
+            <div className="p-2.5 sm:p-3 rounded-md bg-slate-950/75 border border-slate-700/80 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-700/70">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="flex items-center justify-center w-10 h-10 bg-amber-500/15 border border-amber-400/50 text-amber-300 font-mono font-bold text-lg shrink-0">
+                  <div className="flex items-center justify-center w-9 h-9 rounded-md bg-amber-500/15 border border-amber-400/40 text-amber-300 font-mono font-bold text-base shrink-0 tabular-nums">
                     {composite.compositeScore}
                   </div>
                   <div className="min-w-0">
-                    <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
+                    <div className="text-[10.5px] font-mono uppercase tracking-wider text-slate-400">
                       {t("Konfluensi Heuristik", "Heuristic Confluence")}
                     </div>
-                    <div className="text-sm font-bold text-zinc-100 font-mono truncate">
+                    <div className="text-sm font-bold text-slate-100 font-mono truncate">
                       {composite.regimeLabel}
                     </div>
                   </div>
                 </div>
 
-                <span className="px-2 py-1 bg-[#3c3f5f] text-amber-200 border border-[#757e8a] font-mono text-xs font-semibold">
+                <span className="px-2 py-1 rounded bg-slate-900 text-amber-200 border border-slate-700/80 font-mono text-xs font-semibold">
                   {composite.executionPlan.stanceLabel}
                 </span>
               </div>
 
-              <p className="text-xs text-zinc-300 leading-snug font-sans">
+              <p className="text-xs text-slate-300 leading-snug font-sans">
                 {composite.actionableThesis}
               </p>
             </div>
@@ -158,7 +158,7 @@ function CryptoIntelWorkspace() {
           {composite && (
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
               {/* Pillar 1: Technical & Momentum */}
-              <div className="p-2.5 bg-[#2a2839] border border-[#757e8a] space-y-1.5 min-w-0">
+              <div className="p-2.5 rounded-md bg-slate-950/75 border border-slate-700/80 space-y-1.5 min-w-0">
                 <div className="flex justify-between items-center text-xs gap-1">
                   <span className="font-semibold text-zinc-200 inline-flex items-center gap-1 font-mono truncate">
                     <Activity size={13} className="text-blue-400 shrink-0" />
@@ -188,7 +188,7 @@ function CryptoIntelWorkspace() {
               </div>
 
               {/* Pillar 2: Order Flow & CVD */}
-              <div className="p-2.5 bg-[#2a2839] border border-[#757e8a] space-y-1.5 min-w-0">
+              <div className="p-2.5 rounded-md bg-slate-950/75 border border-slate-700/80 space-y-1.5 min-w-0">
                 <div className="flex justify-between items-center text-xs gap-1">
                   <span className="font-semibold text-zinc-200 inline-flex items-center gap-1 font-mono truncate">
                     <Flame size={13} className="text-emerald-400 shrink-0" />
@@ -222,7 +222,7 @@ function CryptoIntelWorkspace() {
               </div>
 
               {/* Pillar 3: Order Book Microstructure */}
-              <div className="p-2.5 bg-[#2a2839] border border-[#757e8a] space-y-1.5 min-w-0">
+              <div className="p-2.5 rounded-md bg-slate-950/75 border border-slate-700/80 space-y-1.5 min-w-0">
                 <div className="flex justify-between items-center text-xs gap-1">
                   <span className="font-semibold text-zinc-200 inline-flex items-center gap-1 font-mono truncate">
                     <Layers size={13} className="text-purple-400 shrink-0" />
@@ -256,7 +256,7 @@ function CryptoIntelWorkspace() {
               </div>
 
               {/* Pillar 4: Derivatives & Squeeze Matrix */}
-              <div className="p-2.5 bg-[#2a2839] border border-[#757e8a] space-y-1.5 min-w-0">
+              <div className="p-2.5 rounded-md bg-slate-950/75 border border-slate-700/80 space-y-1.5 min-w-0">
                 <div className="flex justify-between items-center text-xs gap-1">
                   <span className="font-semibold text-zinc-200 inline-flex items-center gap-1 font-mono truncate">
                     <Zap size={13} className="text-amber-400 shrink-0" />
@@ -289,8 +289,8 @@ function CryptoIntelWorkspace() {
 
           {/* Compact Public Trade Anomaly Radar */}
           {composite && (
-            <div className="p-2.5 sm:p-3 bg-[#2a2839] border border-[#757e8a] space-y-2">
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#757e8a]/50">
+            <div className="p-2.5 sm:p-3 rounded-md bg-slate-950/75 border border-slate-700/80 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-700/70">
                 <div className="flex items-center gap-2 min-w-0">
                   <Eye size={15} className="text-purple-400 shrink-0" />
                   <h4 className="text-xs sm:text-sm font-bold text-zinc-100 truncate">
@@ -306,7 +306,7 @@ function CryptoIntelWorkspace() {
               </div>
 
               <div className="grid grid-cols-3 gap-1.5 text-xs font-mono">
-                <div className="p-1.5 sm:p-2 bg-[#3c3f5f]/50 border border-[#757e8a]/60 min-w-0">
+                <div className="p-1.5 sm:p-2 rounded bg-slate-900/70 border border-slate-700/70 min-w-0">
                   <span className="text-[10px] text-zinc-400 block truncate">Mega ≥$100k</span>
                   <div className="font-bold text-zinc-100 truncate">{composite.informedFlow.megaTakerCount} tx</div>
                   <div className={`text-[11px] truncate ${composite.informedFlow.megaTakerNetVolume >= 0 ? "text-emerald-300" : "text-rose-300"}`}>
@@ -314,7 +314,7 @@ function CryptoIntelWorkspace() {
                   </div>
                 </div>
 
-                <div className="p-1.5 sm:p-2 bg-[#3c3f5f]/50 border border-[#757e8a]/60 min-w-0">
+                <div className="p-1.5 sm:p-2 rounded bg-slate-900/70 border border-slate-700/70 min-w-0">
                   <span className="text-[10px] text-zinc-400 block truncate">CVD Div</span>
                   <div className="font-bold text-zinc-100 truncate">{composite.informedFlow.cvdDivergence ? t("AKTIF", "ACTIVE") : t("NETRAL", "NEUTRAL")}</div>
                   <div className={`text-[11px] truncate ${composite.informedFlow.cvdDivergence ? "text-emerald-300" : "text-zinc-400"}`}>
@@ -322,7 +322,7 @@ function CryptoIntelWorkspace() {
                   </div>
                 </div>
 
-                <div className="p-1.5 sm:p-2 bg-[#3c3f5f]/50 border border-[#757e8a]/60 min-w-0">
+                <div className="p-1.5 sm:p-2 rounded bg-slate-900/70 border border-slate-700/70 min-w-0">
                   <span className="text-[10px] text-zinc-400 block truncate">Vol Squeeze</span>
                   <div className="font-bold text-zinc-100 truncate">{composite.informedFlow.compressionActive ? t("KOMPRESI", "SQUEEZE") : "NORMAL"}</div>
                   <div className="text-[11px] text-zinc-400 truncate">ATR {number(signals?.atrPercent, 2)}%</div>
@@ -337,7 +337,7 @@ function CryptoIntelWorkspace() {
 
           {/* Macro Confluence Spotlight (When BTC is selected) */}
           {isBtc && whaleRadar.data && whaleRadar.data.etfSummary.ibit.btcHeld !== null && (
-            <div className="p-3 bg-[#2a2839] border border-amber-500/40 space-y-2">
+            <div className="p-2.5 sm:p-3 rounded-md bg-slate-950/75 border border-amber-500/35 space-y-2">
               <div className="flex items-center justify-between gap-2 text-xs">
                 <span className="font-semibold text-amber-400 inline-flex items-center gap-1.5 font-mono">
                   <Landmark size={14} />
@@ -348,13 +348,13 @@ function CryptoIntelWorkspace() {
                 </span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs font-mono">
-                <div className="p-2 bg-[#3c3f5f]/50 border border-[#757e8a]/60">
+                <div className="p-2 rounded bg-slate-900/70 border border-slate-700/70">
                   <span className="text-zinc-400 block">{t("Cadangan BlackRock (IBIT)", "BlackRock Reserves (IBIT)")}</span>
                   <div className="font-bold text-amber-300 text-sm">
                     {number(whaleRadar.data.etfSummary.ibit.btcHeld)} BTC
                   </div>
                 </div>
-                <div className="p-2 bg-[#3c3f5f]/50 border border-[#757e8a]/60">
+                <div className="p-2 rounded bg-slate-900/70 border border-slate-700/70">
                   <span className="text-zinc-400 block">{t("Net Flow 5 Hari IBIT", "IBIT 5-Day Net Flow")}</span>
                   <div className={`font-bold text-sm ${
                     whaleRadar.data.etfSummary.fiveDayNetFlowUsd === null
@@ -368,7 +368,7 @@ function CryptoIntelWorkspace() {
                       : t("Belum tersedia", "Unavailable")}
                   </div>
                 </div>
-                <div className="p-2 bg-[#3c3f5f]/50 border border-[#757e8a]/60">
+                <div className="p-2 rounded bg-slate-900/70 border border-slate-700/70">
                   <span className="text-zinc-400 block">{t("Harga IBIT", "IBIT Market Price")}</span>
                   <div className="font-bold text-cyan-300 text-sm">
                     {whaleRadar.data.etfSummary.ibit.price !== null

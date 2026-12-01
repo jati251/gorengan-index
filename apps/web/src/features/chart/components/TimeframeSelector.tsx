@@ -41,7 +41,7 @@ export function TimeframeSelector() {
   }, [isSubMinuteRestricted]);
 
   return (
-    <div className="flex max-w-full items-center gap-0.5 overflow-x-auto bg-[#2a2839] p-1 border border-[#55607e] no-scrollbar">
+    <div className="flex max-w-full items-center gap-0.5 overflow-x-auto bg-slate-950/80 p-0.5 rounded-md border border-slate-700/80 no-scrollbar">
       {availableTimeframes.map((tf) => {
         const isSelected = selectedTimeframe === tf.value;
         const isSubMinute = ["1s", "5s", "15s"].includes(tf.value);
@@ -63,14 +63,14 @@ export function TimeframeSelector() {
             }}
             onClick={() => setSelectedTimeframe(tf.value)}
             className={clsx(
-              "relative shrink-0 min-h-8 px-2 py-0.5 sm:px-2.5 sm:py-1 text-xs font-mono rounded transition-colors cursor-pointer select-none border",
+              "relative shrink-0 h-6 px-1.5 sm:px-2 text-[11px] font-mono rounded-[2px] transition-colors cursor-pointer select-none border leading-none flex items-center justify-center",
               isSelected
                 ? isSubMinute
-                  ? "text-emerald-300 font-bold bg-emerald-500/25 border-emerald-500/40 shadow-xs"
-                  : "text-slate-100 font-semibold bg-slate-800/90 border-slate-700/60 shadow-xs"
+                  ? "text-emerald-300 font-bold bg-emerald-500/20 border-emerald-400/60 shadow-[1px_1px_0_#05060c]"
+                  : "text-slate-950 font-bold bg-amber-400 border-amber-300 shadow-[1px_1px_0_#7a4408]"
                 : isSubMinute
-                  ? "border-transparent text-emerald-500/70 hover:text-emerald-400"
-                  : "border-transparent text-slate-400 hover:text-slate-200"
+                  ? "border-transparent text-emerald-400/75 hover:text-emerald-300 hover:bg-white/[0.04]"
+                  : "border-transparent text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]"
             )}
           >
             <span className="relative z-10">{tf.label}</span>
