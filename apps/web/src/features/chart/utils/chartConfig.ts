@@ -68,10 +68,39 @@ export function createChartOptions(
   };
 }
 
-/* ─── Sub-minute Timeframes ───────────────────────────────────────── */
+/* ─── Sub-minute Timeframes & Per-Timeframe Zoom Presets ──────────── */
 
 const SUB_MINUTE_TIMEFRAMES = new Set(["1s", "5s", "15s", "30s"]);
 
 export function isSubMinuteTimeframe(timeframe: string): boolean {
   return SUB_MINUTE_TIMEFRAMES.has(timeframe);
+}
+
+export interface TimeframeZoomPreset {
+  barSpacing: number;
+  visibleBars: number;
+  rightOffset: number;
+}
+
+const TIMEFRAME_ZOOM_PRESETS: Record<string, TimeframeZoomPreset> = {
+  "1s": { barSpacing: 14, visibleBars: 45, rightOffset: 8 },
+  "5s": { barSpacing: 13, visibleBars: 55, rightOffset: 8 },
+  "15s": { barSpacing: 11.5, visibleBars: 65, rightOffset: 10 },
+  "30s": { barSpacing: 11, visibleBars: 70, rightOffset: 10 },
+  "1m": { barSpacing: 10, visibleBars: 80, rightOffset: 10 },
+  "5m": { barSpacing: 9, visibleBars: 95, rightOffset: 12 },
+  "15m": { barSpacing: 8.5, visibleBars: 110, rightOffset: 12 },
+  "1h": { barSpacing: 7.5, visibleBars: 125, rightOffset: 12 },
+  "4h": { barSpacing: 6.5, visibleBars: 140, rightOffset: 14 },
+  "1d": { barSpacing: 6, visibleBars: 160, rightOffset: 14 },
+};
+
+const DEFAULT_ZOOM_PRESET: TimeframeZoomPreset = {
+  barSpacing: 9,
+  visibleBars: 90,
+  rightOffset: 12,
+};
+
+export function getTimeframeZoomPreset(timeframe: string): TimeframeZoomPreset {
+  return TIMEFRAME_ZOOM_PRESETS[timeframe] ?? DEFAULT_ZOOM_PRESET;
 }

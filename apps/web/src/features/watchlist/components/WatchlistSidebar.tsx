@@ -191,8 +191,8 @@ export function WatchlistSidebar({ symbols, onSelectSymbol, isLoading = false }:
   return (
     <div className="terminal-watchlist flex flex-col h-full bg-[#3c3f5f] font-mono select-none overflow-hidden min-h-0">
       {/* 1. Category Switcher (ALL | CRYPTO | FOREX | US | IDX) */}
-      <div className="p-2.5 sm:p-3 border-b border-white/[0.06] bg-white/[0.01] space-y-2.5 shrink-0">
-        <div className="grid grid-cols-5 gap-0.5 bg-[#2a2839] p-0.5 rounded-lg border border-white/[0.07] text-[10px] ">
+      <div className="p-2.5 border-b border-slate-700/80 bg-slate-950/30 space-y-2 shrink-0">
+        <div className="flex items-center gap-0.5 bg-slate-950 p-0.5 rounded-[4px] border border-slate-700/90 text-[10px]">
           {categories.map((cat) => {
             const isActive = selectedCategory === cat.id;
             return (
@@ -201,13 +201,13 @@ export function WatchlistSidebar({ symbols, onSelectSymbol, isLoading = false }:
                 type="button"
                 onClick={() => handleCategorySelect(cat.id)}
                 className={clsx(
-                  "py-1.5 px-0.5 rounded-md transition-all cursor-pointer flex items-center justify-center font-bold tracking-tight text-center border",
+                  "flex-auto py-1.5 px-1.5 rounded-[3px] transition-all cursor-pointer flex items-center justify-center font-bold tracking-tight text-center border",
                   isActive
-                    ? clsx(CATEGORY_ACTIVE_COLORS[cat.id] ?? "text-emerald-400", "bg-white/[0.09] border-white/[0.14] shadow-xs")
-                    : "border-transparent text-slate-400 hover:text-slate-200 hover:bg-white/[0.03]"
+                    ? clsx(CATEGORY_ACTIVE_COLORS[cat.id] ?? "text-emerald-400", "bg-slate-800 border-slate-600 shadow-[1px_1px_0_#05060c]")
+                    : "border-transparent text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]"
                 )}
               >
-                <span className="flex items-center justify-center gap-0.5 truncate text-[9.5px]">
+                <span className="flex items-center justify-center whitespace-nowrap text-[10px]">
                   {cat.label}
                 </span>
               </button>
@@ -240,7 +240,10 @@ export function WatchlistSidebar({ symbols, onSelectSymbol, isLoading = false }:
                 setIsDropdownOpen(false);
               }
             }}
-            className="w-full bg-[#2a2839] border border-white/[0.08] focus:border-emerald-500/50 rounded-lg px-2.5 py-1.5 pl-8 pr-16 text-xs text-slate-100 placeholder-slate-500 focus:outline-hidden transition-all"
+            className={clsx(
+              "w-full bg-slate-950 border border-slate-700 focus:border-amber-400 rounded-[4px] py-1.5 pl-8 text-xs text-slate-100 placeholder-slate-500 focus:outline-hidden transition-all",
+              search ? "pr-14" : "pr-2.5"
+            )}
           />
           {search && (
             <div className="absolute right-2 top-2 flex items-center gap-1.5">
@@ -318,74 +321,81 @@ export function WatchlistSidebar({ symbols, onSelectSymbol, isLoading = false }:
         </div>
 
         {/* Watchlist & All Tabs */}
-        <div className="grid grid-cols-2 gap-1 bg-[#2a2839] p-0.5 rounded-lg border border-white/[0.07] text-[11px] ">
+        <div className="grid grid-cols-2 gap-1 bg-slate-950 p-0.5 rounded-[4px] border border-slate-700/90 text-[11px]">
           <button
             type="button"
             onClick={() => setTab("favorites")}
             className={clsx(
-              "py-1 rounded-md transition-all cursor-pointer flex items-center justify-center gap-1.5 border",
+              "py-1.5 px-1.5 rounded-[3px] transition-all cursor-pointer flex items-center justify-center gap-1.5 border",
               tab === "favorites"
-                ? "bg-white/[0.09] border-white/[0.14] text-emerald-400 font-bold shadow-xs"
-                : "border-transparent text-slate-400 hover:text-slate-200 hover:bg-white/[0.03]"
+                ? "bg-slate-800 border-slate-600 text-amber-400 font-bold shadow-[1px_1px_0_#05060c]"
+                : "border-transparent text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]"
             )}
           >
-            <Star className="w-3 h-3 fill-current text-yellow-400" />
-            <span>{dict.watchlist.tabs.favorites} ({categoryFavorites.length})</span>
+            <Star className="w-3 h-3 shrink-0 fill-current text-amber-400" />
+            <span className="truncate">{dict.watchlist.tabs.favorites} ({categoryFavorites.length})</span>
           </button>
 
           <button
             type="button"
             onClick={() => setTab("all")}
             className={clsx(
-              "py-1 rounded-md transition-all cursor-pointer flex items-center justify-center border",
+              "py-1.5 px-1.5 rounded-[3px] transition-all cursor-pointer flex items-center justify-center border",
               tab === "all"
-                ? "bg-white/[0.09] border-white/[0.14] text-emerald-400 font-bold shadow-xs"
-                : "border-transparent text-slate-400 hover:text-slate-200 hover:bg-white/[0.03]"
+                ? "bg-slate-800 border-slate-600 text-emerald-400 font-bold shadow-[1px_1px_0_#05060c]"
+                : "border-transparent text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]"
             )}
           >
-            <span>{dict.watchlist.tabs.all} ({categoryMatchedSymbols.length})</span>
+            <span className="truncate">{dict.watchlist.tabs.all} ({categoryMatchedSymbols.length})</span>
           </button>
         </div>
 
-        {/* Trend Filter (ALL | GAINERS | LOSERS) */}
-        <div className="grid grid-cols-3 gap-1 bg-black/30 p-0.5 rounded-lg border border-white/[0.05] text-[10px]">
+        {/* Trend Filter (ALL | GAINERS | LOSERS) — stacked label + count for zero collision */}
+        <div className="grid grid-cols-3 gap-1 bg-slate-950 p-0.5 rounded-[4px] border border-slate-700/90">
           <button
             type="button"
             onClick={() => setTrendFilter("all")}
             className={clsx(
-              "py-1 px-1 rounded-md transition-all cursor-pointer font-semibold text-center border",
+              "py-1.5 px-1 rounded-[3px] transition-all cursor-pointer flex flex-col items-center justify-center gap-0.5 border min-w-0",
               trendFilter === "all"
-                ? "bg-white/[0.08] text-white border-white/[0.18] shadow-xs"
-                : "text-slate-400 border-transparent hover:text-slate-200 hover:bg-white/[0.03]"
+                ? "bg-slate-800 text-slate-100 border-slate-600 shadow-[1px_1px_0_#05060c]"
+                : "text-slate-400 border-transparent hover:text-slate-200 hover:bg-white/[0.04]"
             )}
           >
-            {dict.watchlist.trendFilters.all} ({baseSymbols.length})
+            <span className="text-[9px] uppercase tracking-wider leading-none font-semibold">{dict.watchlist.trendFilters.all}</span>
+            <span className="text-[10.5px] font-bold tabular-nums leading-none">{baseSymbols.length}</span>
           </button>
           <button
             type="button"
             onClick={() => setTrendFilter((prev) => (prev === "gainers" ? "all" : "gainers"))}
             className={clsx(
-              "py-1 px-1 rounded-md transition-all cursor-pointer font-semibold text-center border flex items-center justify-center gap-1",
+              "py-1.5 px-1 rounded-[3px] transition-all cursor-pointer flex flex-col items-center justify-center gap-0.5 border min-w-0",
               trendFilter === "gainers"
-                ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40 font-bold"
-                : "text-emerald-400/80 border-transparent hover:text-emerald-300 hover:bg-emerald-500/10"
+                ? "bg-emerald-500/18 text-emerald-300 border-emerald-500/45 shadow-[1px_1px_0_#05060c]"
+                : "text-emerald-400/85 border-transparent hover:text-emerald-300 hover:bg-emerald-500/10"
             )}
           >
-            <TrendingUp className="w-2.5 h-2.5 text-emerald-400" />
-            <span>{dict.watchlist.trendFilters.gainers} ({gainersCount})</span>
+            <span className="flex items-center gap-0.5 text-[9px] uppercase tracking-wider leading-none font-semibold">
+              <TrendingUp className="w-2.5 h-2.5 shrink-0" />
+              {dict.watchlist.trendFilters.gainers}
+            </span>
+            <span className="text-[10.5px] font-bold tabular-nums leading-none">{gainersCount}</span>
           </button>
           <button
             type="button"
             onClick={() => setTrendFilter((prev) => (prev === "losers" ? "all" : "losers"))}
             className={clsx(
-              "py-1 px-1 rounded-md transition-all cursor-pointer font-semibold text-center border flex items-center justify-center gap-1",
+              "py-1.5 px-1 rounded-[3px] transition-all cursor-pointer flex flex-col items-center justify-center gap-0.5 border min-w-0",
               trendFilter === "losers"
-                ? "bg-rose-500/20 text-rose-300 border-rose-500/40 font-bold"
-                : "text-rose-400/80 border-transparent hover:text-rose-300 hover:bg-rose-500/10"
+                ? "bg-rose-500/18 text-rose-300 border-rose-500/45 shadow-[1px_1px_0_#05060c]"
+                : "text-rose-400/85 border-transparent hover:text-rose-300 hover:bg-rose-500/10"
             )}
           >
-            <TrendingDown className="w-2.5 h-2.5 text-rose-400" />
-            <span>{dict.watchlist.trendFilters.losers} ({losersCount})</span>
+            <span className="flex items-center gap-0.5 text-[9px] uppercase tracking-wider leading-none font-semibold">
+              <TrendingDown className="w-2.5 h-2.5 shrink-0" />
+              {dict.watchlist.trendFilters.losers}
+            </span>
+            <span className="text-[10.5px] font-bold tabular-nums leading-none">{losersCount}</span>
           </button>
         </div>
       </div>

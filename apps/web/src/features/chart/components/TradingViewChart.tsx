@@ -34,6 +34,7 @@ import { useTranslation } from "@/features/i18n";
 import {
   CHART_COLORS,
   createChartOptions,
+  getTimeframeZoomPreset,
   isSubMinuteTimeframe,
 } from "../utils/chartConfig";
 import { isFxSymbol, getFxMetadata } from "@/features/forex";
@@ -267,12 +268,22 @@ export function TradingViewChart({ symbol, className, terminalTheme = false }: T
       }
 
       if (fitViewport) {
-        if (formattedCandles.length >= 30) {
-          chartRef.current?.timeScale().fitContent();
-        } else {
-          chartRef.current?.timeScale().applyOptions({ barSpacing: 12 });
+        const preset = getTimeframeZoomPreset(timeframeRef.current);
+        const timeScale = chartRef.current?.timeScale();
+        if (timeScale) {
+          timeScale.applyOptions({
+            barSpacing: preset.barSpacing,
+            rightOffset: preset.rightOffset,
+          });
+          if (formattedCandles.length > preset.visibleBars) {
+            timeScale.setVisibleLogicalRange({
+              from: formattedCandles.length - preset.visibleBars,
+              to: formattedCandles.length + preset.rightOffset,
+            });
+          } else {
+            timeScale.scrollToPosition(0, false);
+          }
         }
-        chartRef.current?.timeScale().scrollToPosition(0, false);
       }
       lastRenderedCountRef.current = formattedCandles.length;
     } catch (err) {
@@ -501,8 +512,11 @@ export function TradingViewChart({ symbol, className, terminalTheme = false }: T
     const isNewView = lastViewKeyRef.current !== viewKey;
 
     if (isNewView) {
+      const preset = getTimeframeZoomPreset(selectedTimeframe);
       chartRef.current?.timeScale().applyOptions({
         secondsVisible: isSubMinuteTimeframe(selectedTimeframe),
+        barSpacing: preset.barSpacing,
+        rightOffset: preset.rightOffset,
       });
       hasMoreOlderRef.current = true;
       isLoadingOlderRef.current = false;

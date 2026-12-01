@@ -8,7 +8,7 @@ const cspDirectives = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://*.googleusercontent.com",
   "font-src 'self' data:",
-  "connect-src 'self' https: wss: ws:",
+  `connect-src 'self' https: wss: ws:${isDev ? " http://localhost:* http://127.0.0.1:*" : ""}`,
   "frame-ancestors 'self'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -22,7 +22,7 @@ const nextConfig: NextConfig = {
   transpilePackages: ["@gorengan/shared"],
   experimental: {
     agentUpgrade: "security",
-    optimizePackageImports: ["lucide-react", "@tanstack/react-query"],
+    optimizePackageImports: ["lucide-react", "@tanstack/react-query", "zustand"],
   },
   images: {
     formats: ["image/avif", "image/webp"],
