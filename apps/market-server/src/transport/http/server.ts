@@ -1,5 +1,6 @@
 import http from "node:http";
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { brotliCompressSync, constants as zlibConstants, gzipSync } from "node:zlib";
 import type {
   Candle,
   HealthResponse,
@@ -213,7 +214,7 @@ export function createHttpServer(
           },
           timestamp: Date.now(),
         };
-        sendJson(res, 200, body);
+        sendJson(req, res, 200, body, "no-store");
         return;
       }
 
@@ -221,7 +222,7 @@ export function createHttpServer(
       if (pathname === "/symbols") {
         const symbols = repository.getSymbols();
         const body: SymbolsResponse = { symbols };
-        sendJson(res, 200, body);
+        sendJson(req, res, 200, body, "public, max-age=60, stale-while-revalidate=300");
         return;
       }
 
@@ -232,7 +233,7 @@ export function createHttpServer(
           markets,
           timestamp: Date.now(),
         };
-        sendJson(res, 200, body);
+        sendJson(req, res, 200, body, "public, max-age=2, stale-while-revalidate=5");
         return;
       }
 
@@ -241,7 +242,7 @@ export function createHttpServer(
         const rawSymbol = pathname.slice("/markets/".length);
         const symbol = safeDecode(rawSymbol);
         if (!symbol || !/^[A-Z0-9:.-]{2,30}$/.test(symbol)) {
-          sendJson(res, 400, { error: "Invalid symbol" });
+          sendJson(req, res, 400, { error: "Invalid symbol" });
           return;
         }
         const ticker = marketState.getTicker(symbol);
@@ -252,7 +253,7 @@ export function createHttpServer(
           ticker,
           candle1m,
         };
-        sendJson(res, 200, body);
+        sendJson(req, res, 200, body, "public, max-age=2, stale-while-revalidate=5");
         return;
       }
 
@@ -261,7 +262,7 @@ export function createHttpServer(
         const rawSymbol = pathname.slice("/candles/".length);
         const symbol = safeDecode(rawSymbol);
         if (!symbol) {
-          sendJson(res, 400, { error: "Malformed symbol" });
+          sendJson(req, res, 400, { error: "Malformed symbol" });
           return;
         }
 
@@ -279,7 +280,7 @@ export function createHttpServer(
             (from !== undefined && (!Number.isSafeInteger(from) || from < 0)) ||
             (to !== undefined && (!Number.isSafeInteger(to) || to < 0)) ||
             (from !== undefined && to !== undefined && from > to)) {
-          sendJson(res, 400, { error: "Invalid symbol, timeframe or date range" });
+          sendJson(req, res, 400, { error: "Invalid symbol, timeframe or date range" });
           return;
         }
         const isLatestWindow = from === undefined && to === undefined;
@@ -310,7 +311,7 @@ export function createHttpServer(
           timeframe,
           candles,
         };
-        sendJson(res, 200, body);
+        sendJson(req, res, 200, body, isLatestWindow ? "private, max-age=2" : "public, max-age=30");
         return;
       }
 
@@ -327,11 +328,40 @@ export function createHttpServer(
   return server;
 }
 
-function sendJson(res: ServerResponse, status: number, data: unknown): void {
-  const jsonStr = JSON.stringify(data);
-  res.writeHead(status, {
-    "Content-Type": "application/json",
-    "Content-Length": Buffer.byteLength(jsonStr),
-  });
-  res.end(jsonStr);
+function sendJson(
+  req: IncomingMessage,
+  res: ServerResponse,
+  status: number,
+  data: unknown,
+  cacheControl?: string,
+): void {
+  const rawBuffer = Buffer.from(JSON.stringify(data), "utf8");
+  const headers: Record<string, string | number> = {
+    "Content-Type": "application/json; charset=utf-8",
+  };
+  if (cacheControl) {
+    headers["Cache-Control"] = cacheControl;
+  }
+
+  const existingVary = res.getHeader("Vary");
+  const acceptEncoding = String(req.headers["accept-encoding"] ?? "");
+  let payload: Buffer = rawBuffer;
+
+  if (rawBuffer.byteLength >= 1024) {
+    if (acceptEncoding.includes("br")) {
+      payload = brotliCompressSync(rawBuffer, {
+        params: { [zlibConstants.BROTLI_PARAM_QUALITY]: 4 },
+      });
+      headers["Content-Encoding"] = "br";
+      headers["Vary"] = existingVary ? `${String(existingVary)}, Accept-Encoding` : "Accept-Encoding";
+    } else if (acceptEncoding.includes("gzip")) {
+      payload = gzipSync(rawBuffer, { level: 4 });
+      headers["Content-Encoding"] = "gzip";
+      headers["Vary"] = existingVary ? `${String(existingVary)}, Accept-Encoding` : "Accept-Encoding";
+    }
+  }
+
+  headers["Content-Length"] = payload.byteLength;
+  res.writeHead(status, headers);
+  res.end(payload);
 }

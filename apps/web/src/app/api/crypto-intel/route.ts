@@ -5,7 +5,7 @@ export async function GET(request: Request) {
   const symbol = new URL(request.url).searchParams.get("symbol") ?? "";
   if (!/^[A-Z0-9]{2,15}-USDT$/.test(symbol)) return Response.json({ error: "Select a crypto / USDT pair." }, { status: 400 });
   const pair = symbol.replace("-", "");
-  const options = { ttlMs: 15_000, maxStaleMs: 0, intervalMs: 250 };
+  const options = { ttlMs: 15_000, maxStaleMs: 30_000, intervalMs: 100, maxConcurrency: 2, swr: true };
   const [depth, trades, derivatives, openInterest] = await Promise.all([
     publicData.read(`https://data-api.binance.vision/api/v3/depth?symbol=${pair}&limit=20`, { ...options, source: "Binance spot depth", parse: (s) => parseDepth(JSON.parse(s)) }),
     publicData.read(`https://data-api.binance.vision/api/v3/aggTrades?symbol=${pair}&limit=500`, { ...options, source: "Binance spot trades", parse: (s) => parseTrades(JSON.parse(s)) }),
@@ -16,5 +16,5 @@ export async function GET(request: Request) {
   const result: CryptoFlow = { symbol, fetchedAt: Math.min(...sources.flatMap((s) => s.status !== "unavailable" && s.fetchedAt ? [s.fetchedAt] : []), Date.now()),
     depth: depth.data, trades: trades.data, derivatives: derivatives.data, openInterest: openInterest.data,
     unavailable: sources.filter((s) => s.status === "unavailable").map((s) => s.source), sources };
-  return Response.json(result, { headers: { "Cache-Control": "no-store" } });
+  return Response.json(result, { headers: { "Cache-Control": "public, max-age=5, stale-while-revalidate=15" } });
 }

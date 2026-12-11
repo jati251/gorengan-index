@@ -22,7 +22,7 @@ const nextConfig: NextConfig = {
   transpilePackages: ["@gorengan/shared"],
   experimental: {
     agentUpgrade: "security",
-    optimizePackageImports: ["lucide-react", "@tanstack/react-query", "zustand"],
+    optimizePackageImports: ["lucide-react", "@tanstack/react-query", "zustand", "lightweight-charts"],
   },
   images: {
     formats: ["image/avif", "image/webp"],

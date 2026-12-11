@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Landmark, Wallet, RefreshCw, AlertCircle, Sparkles, Coins, MessageSquareQuote, FileText } from "lucide-react";
-import { useWhaleRadarQuery } from "../api/useWhaleRadarQuery";
+import { fetchWhaleRadar, useWhaleRadarQuery, WHALE_RADAR_QUERY_KEY } from "../api/useWhaleRadarQuery";
 import { BlackRockEtfView } from "./BlackRockEtfView";
 import { WhaleWalletsView } from "./WhaleWalletsView";
 import { CommoditiesRadarView } from "./CommoditiesRadarView";
@@ -18,8 +19,17 @@ type RadarTab = "etf" | "whales" | "commodities" | "social" | "insider";
 export function WhaleRadarPanel() {
   const { locale } = useTranslation();
   const id = locale === "id";
+  const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<RadarTab>("insider");
   const { data, isLoading, isError, error, refetch, isFetching } = useWhaleRadarQuery(activeTab !== "insider");
+
+  const prefetchRadar = () => {
+    void queryClient.prefetchQuery({
+      queryKey: WHALE_RADAR_QUERY_KEY,
+      queryFn: ({ signal }) => fetchWhaleRadar(signal),
+      staleTime: 60_000,
+    });
+  };
 
   const tabItems: { id: RadarTab; label: string; icon: typeof Landmark }[] = [
     { id: "etf", label: id ? "BlackRock & ETF" : "BlackRock & ETFs", icon: Landmark },
@@ -80,6 +90,8 @@ export function WhaleRadarPanel() {
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => setActiveTab(tab.id)}
+                onMouseEnter={tab.id !== "insider" ? prefetchRadar : undefined}
+                onFocus={tab.id !== "insider" ? prefetchRadar : undefined}
                 className={`shrink-0 flex-1 min-w-fit flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded text-xs font-semibold transition-colors cursor-pointer select-none whitespace-nowrap ${
                   isActive
                     ? "bg-amber-400 text-slate-950 font-bold"

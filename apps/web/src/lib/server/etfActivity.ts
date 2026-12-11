@@ -324,15 +324,21 @@ export function archiveSnapshots(incoming: HoldingSnapshot[], directory = proces
 
 const US_SPOT_BTC_TICKERS = new Set(["IBIT", "FBTC", "GBTC", "BTC", "BITB", "ARKB", "HODL", "BRRR", "BTCO", "EZBC", "BTCW"]);
 
-export async function getEtfActivity(official: { asOf: string; btcHeld: number; marketValueUsd?: number } | null): Promise<EtfActivity> {
-  const [history, cmcBtcDetail, cmcBtcOverview, cmcBtcList, cmcEthDetail, bitboFlows, farsideFlows] = await Promise.all([
-    publicData.read(HISTORY_URL, { source: "XOOMAR · issuer holdings archive / derived USD change", timeoutMs: 20_000, ttlMs: 600_000, failureRetryMs: 60_000, maxStaleMs: 86_400_000, parse: parseHoldingHistory }),
-    publicData.read(CMC_BTC_DETAIL_FLOW_URL, { source: "CoinMarketCap · US Spot BTC ETF daily flows", timeoutMs: 12_000, ttlMs: 300_000, failureRetryMs: 60_000, maxStaleMs: 86_400_000, headers: CMC_HEADERS, parse: parseCmcDetailFlows }),
-    publicData.read(CMC_BTC_OVERVIEW_FLOW_URL, { source: "CoinMarketCap · total BTC ETF net flow", timeoutMs: 12_000, ttlMs: 300_000, failureRetryMs: 60_000, maxStaleMs: 86_400_000, headers: CMC_HEADERS, parse: parseCmcOverviewFlows }),
-    publicData.read(CMC_BTC_LIST_URL, { source: "CoinMarketCap · BTC ETF AUM & premium/discount", timeoutMs: 12_000, ttlMs: 300_000, failureRetryMs: 60_000, maxStaleMs: 86_400_000, headers: CMC_HEADERS, parse: parseCmcEtfList }),
-    publicData.read(CMC_ETH_DETAIL_FLOW_URL, { source: "CoinMarketCap · US Spot ETH ETF daily flows (ETHA)", timeoutMs: 12_000, ttlMs: 300_000, failureRetryMs: 60_000, maxStaleMs: 86_400_000, headers: CMC_HEADERS, parse: parseCmcDetailFlows }),
-    publicData.read(BITBO_FLOW_URL, { source: "Bitbo · reported ETF net flow", timeoutMs: 12_000, ttlMs: 600_000, failureRetryMs: 120_000, maxStaleMs: 86_400_000, parse: parseReportedFlows }),
-    publicData.read(FLOW_URL, { source: "Farside · reported ETF net flow", ttlMs: 600_000, failureRetryMs: 3_600_000, maxStaleMs: 86_400_000, parse: parseReportedFlows }),
+export async function getEtfActivity(
+  officialOrPromise:
+    | { asOf: string; btcHeld: number; marketValueUsd?: number }
+    | null
+    | Promise<{ asOf: string; btcHeld: number; marketValueUsd?: number } | null>,
+): Promise<EtfActivity> {
+  const [official, history, cmcBtcDetail, cmcBtcOverview, cmcBtcList, cmcEthDetail, bitboFlows, farsideFlows] = await Promise.all([
+    Promise.resolve(officialOrPromise),
+    publicData.read(HISTORY_URL, { source: "XOOMAR · issuer holdings archive / derived USD change", timeoutMs: 12_000, ttlMs: 600_000, failureRetryMs: 60_000, maxStaleMs: 86_400_000, swr: true, parse: parseHoldingHistory }),
+    publicData.read(CMC_BTC_DETAIL_FLOW_URL, { source: "CoinMarketCap · US Spot BTC ETF daily flows", timeoutMs: 10_000, ttlMs: 300_000, failureRetryMs: 60_000, maxStaleMs: 86_400_000, intervalMs: 60, maxConcurrency: 4, swr: true, headers: CMC_HEADERS, parse: parseCmcDetailFlows }),
+    publicData.read(CMC_BTC_OVERVIEW_FLOW_URL, { source: "CoinMarketCap · total BTC ETF net flow", timeoutMs: 10_000, ttlMs: 300_000, failureRetryMs: 60_000, maxStaleMs: 86_400_000, intervalMs: 60, maxConcurrency: 4, swr: true, headers: CMC_HEADERS, parse: parseCmcOverviewFlows }),
+    publicData.read(CMC_BTC_LIST_URL, { source: "CoinMarketCap · BTC ETF AUM & premium/discount", timeoutMs: 10_000, ttlMs: 300_000, failureRetryMs: 60_000, maxStaleMs: 86_400_000, intervalMs: 60, maxConcurrency: 4, swr: true, headers: CMC_HEADERS, parse: parseCmcEtfList }),
+    publicData.read(CMC_ETH_DETAIL_FLOW_URL, { source: "CoinMarketCap · US Spot ETH ETF daily flows (ETHA)", timeoutMs: 10_000, ttlMs: 300_000, failureRetryMs: 60_000, maxStaleMs: 86_400_000, intervalMs: 60, maxConcurrency: 4, swr: true, headers: CMC_HEADERS, parse: parseCmcDetailFlows }),
+    publicData.read(BITBO_FLOW_URL, { source: "Bitbo · reported ETF net flow", timeoutMs: 10_000, ttlMs: 600_000, failureRetryMs: 120_000, maxStaleMs: 86_400_000, swr: true, parse: parseReportedFlows }),
+    publicData.read(FLOW_URL, { source: "Farside · reported ETF net flow", timeoutMs: 5_000, ttlMs: 600_000, failureRetryMs: 3_600_000, maxStaleMs: 86_400_000, swr: true, parse: parseReportedFlows }),
   ]);
 
   const incoming: HoldingSnapshot[] = (history.data ?? []).map((s) => ({ date: s.date, btcHeld: s.btcHeld, sourceUrl: HISTORY_URL, observedAt: history.fetchedAt! }));

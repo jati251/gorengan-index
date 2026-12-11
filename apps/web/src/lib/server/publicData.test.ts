@@ -38,3 +38,32 @@ test("Retry-After supports seconds and HTTP-date without shortening a provider b
   assert.equal(retryAfterMs("Thu, 01 Jan 1970 00:01:00 GMT", 0), 60000);
   assert.equal(retryAfterMs(null, 0), 60000);
 });
+test("swr serves stale immediately while refreshing in background and respects maxConcurrency", async () => {
+  let calls = 0, now = 10000;
+  let active = 0, peak = 0;
+  const client = new PublicDataClient(async () => {
+    calls++;
+    active++;
+    peak = Math.max(peak, active);
+    await new Promise((r) => setTimeout(r, 15));
+    active--;
+    return new Response(JSON.stringify({ v: calls }));
+  }, () => now, async () => {});
+
+  const first = await client.read("https://swr.local/a", { ...options, swr: true });
+  assert.deepEqual(first.data, { v: 1 });
+  now += 1500; // past ttlMs (1000) but within maxStaleMs (5000)
+  const stale = await client.read("https://swr.local/a", { ...options, swr: true });
+  assert.equal(stale.status, "stale");
+  assert.deepEqual(stale.data, { v: 1 });
+  await new Promise((r) => setTimeout(r, 30));
+  const refreshed = await client.read("https://swr.local/a", { ...options, swr: true });
+  assert.equal(refreshed.status, "cached");
+  assert.deepEqual(refreshed.data, { v: 2 });
+
+  peak = 0;
+  await Promise.all([1, 2, 3, 4].map((n) =>
+    client.read(`https://conc.local/${n}`, { ...options, maxConcurrency: 3, intervalMs: 0 }),
+  ));
+  assert.ok(peak >= 2 && peak <= 3, `expected peak concurrency 2..3, got ${peak}`);
+});

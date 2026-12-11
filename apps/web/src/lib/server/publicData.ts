@@ -8,7 +8,7 @@ export interface SourceState {
 }
 export interface PublicResult<T> extends SourceState { data: T | null }
 interface Entry { data?: unknown; fetchedAt?: number; expires: number; retryAt: number; error?: string; pending?: Promise<PublicResult<unknown>> }
-interface Host { nextAt: number; blockedUntil: number; tail: Promise<void>; queued: number }
+interface Host { nextAt: number; blockedUntil: number; active: number; waiters: Array<() => void>; queued: number }
 
 export function retryAfterMs(header: string | null, now: number): number {
   if (!header) return 60_000;
@@ -23,6 +23,7 @@ export class PublicDataClient {
 
   async read<T>(url: string, options: {
     source: string; ttlMs: number; maxStaleMs?: number; intervalMs?: number;
+    maxConcurrency?: number; swr?: boolean;
     timeoutMs?: number; failureRetryMs?: number; headers?: Record<string, string>; parse: (text: string) => T;
   }): Promise<PublicResult<T>> {
     const now = this.clock();
@@ -33,10 +34,18 @@ export class PublicDataClient {
       fetchedAt: entry?.fetchedAt ?? null, ...(entry?.error ? { error: entry.error } : {}),
       ...(entry?.retryAt && entry.retryAt > this.clock() ? { retryAt: entry.retryAt } : {}),
     });
-    if (entry?.pending) return entry.pending as Promise<PublicResult<T>>;
+    const canServeStale = Boolean(
+      entry?.data !== undefined &&
+      entry.fetchedAt &&
+      now - entry.fetchedAt <= (options.maxStaleMs ?? 0)
+    );
     if (entry?.data !== undefined && entry.expires > now) return result("cached");
+    if (entry?.pending) {
+      if (options.swr && canServeStale) return result("stale");
+      return entry.pending as Promise<PublicResult<T>>;
+    }
     if (entry?.retryAt && entry.retryAt > now) {
-      if (entry.fetchedAt && now - entry.fetchedAt <= (options.maxStaleMs ?? 0)) return result("stale");
+      if (canServeStale) return result("stale");
       return { ...result("unavailable"), data: null };
     }
     if (!entry) {
@@ -52,27 +61,39 @@ export class PublicDataClient {
     const hostname = new URL(url).hostname;
     const hostKey = hostname.endsWith("sec.gov") ? "sec.gov" : hostname;
     let host = this.hosts.get(hostKey);
-    if (!host) { host = { nextAt: 0, blockedUntil: 0, tail: Promise.resolve(), queued: 0 }; this.hosts.set(hostKey, host); }
+    if (!host) { host = { nextAt: 0, blockedUntil: 0, active: 0, waiters: [], queued: 0 }; this.hosts.set(hostKey, host); }
     const gate = host;
+    const concurrencyLimit = hostKey === "sec.gov" ? 1 : Math.max(1, Math.min(8, options.maxConcurrency ?? 1));
     const task = async (): Promise<PublicResult<T>> => {
       try {
-        if (gate.queued >= 24) throw new Error("Provider queue full; retry later");
+        if (gate.queued >= 32) throw new Error("Provider queue full; retry later");
         gate.queued++;
-        const prior = gate.tail;
-        let release!: () => void;
-        gate.tail = new Promise<void>((resolve) => { release = resolve; });
+        let acquired = false;
         let response: Response;
         try {
-          await prior;
+          if (gate.active >= concurrencyLimit) {
+            await new Promise<void>((resolve) => { gate.waiters.push(resolve); });
+          }
+          gate.active++;
+          acquired = true;
           if (gate.blockedUntil > this.clock()) throw new Error("Provider cooldown active");
-          await this.wait(Math.max(0, gate.nextAt - this.clock()));
+          const waitMs = Math.max(0, gate.nextAt - this.clock());
+          const interval = options.intervalMs ?? 350;
+          gate.nextAt = Math.max(this.clock(), gate.nextAt) + interval;
+          if (waitMs > 0) await this.wait(waitMs);
           if (gate.blockedUntil > this.clock()) throw new Error("Provider cooldown active");
-          gate.nextAt = this.clock() + (options.intervalMs ?? 350);
           response = await this.transport(url, { cache: "no-store", headers: options.headers, signal: AbortSignal.timeout(options.timeoutMs ?? 8000), redirect: "error" });
           if ([429, 418, 403, 503].includes(response.status)) {
             gate.blockedUntil = this.clock() + retryAfterMs(response.headers.get("retry-after"), this.clock());
           }
-        } finally { gate.queued--; release(); }
+        } finally {
+          gate.queued--;
+          if (acquired) {
+            gate.active--;
+            const next = gate.waiters.shift();
+            if (next) next();
+          }
+        }
         if (!response.ok) throw new Error(`Provider HTTP ${response.status}`);
         const raw = await response.text();
         if (raw.length > 8_000_000) throw new Error("Provider payload too large");
@@ -90,8 +111,13 @@ export class PublicDataClient {
         return { ...result("unavailable"), data: null };
       }
     };
-    current.pending = task().finally(() => { delete current.pending; }) as Promise<PublicResult<unknown>>;
-    return current.pending as Promise<PublicResult<T>>;
+    const pending = task().finally(() => { delete current.pending; }) as Promise<PublicResult<unknown>>;
+    current.pending = pending;
+    if (options.swr && canServeStale) {
+      void pending.catch(() => {});
+      return result("stale");
+    }
+    return pending as Promise<PublicResult<T>>;
   }
 }
 export const publicData = new PublicDataClient();

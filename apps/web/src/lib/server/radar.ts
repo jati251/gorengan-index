@@ -20,13 +20,13 @@ const commodities: [string, string, CommodityQuote["assetType"], string][] = [
 ];
 export async function yahooQuote(symbol: string) {
   return publicData.read(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=5d&interval=1d`, {
-    source: `Yahoo Finance · ${symbol}`, ttlMs: 300_000, maxStaleMs: 86_400_000,
+    source: `Yahoo Finance · ${symbol}`, ttlMs: 300_000, maxStaleMs: 86_400_000, intervalMs: 60, maxConcurrency: 5, swr: true,
     parse: (text) => { const quote = parseYahooQuote(text); if (quote.currency !== "USD") throw new Error("Unexpected quote currency"); return quote; },
   });
 }
 export async function readNews() {
   return publicData.read("https://www.coindesk.com/arc/outboundfeeds/rss", {
-    source: "CoinDesk RSS", ttlMs: 300_000, maxStaleMs: 3_600_000, parse: (text) => parseNews(text, "CoinDesk"),
+    source: "CoinDesk RSS", ttlMs: 300_000, maxStaleMs: 3_600_000, swr: true, parse: (text) => parseNews(text, "CoinDesk"),
   });
 }
 function deriveInstitutionalSignal(
@@ -47,23 +47,45 @@ function deriveInstitutionalSignal(
   return "NEUTRAL";
 }
 
+let radarInFlight: Promise<WhaleRadarData> | null = null;
+let radarCached: { data: WhaleRadarData; expiresAt: number } | null = null;
+
 export async function getRadar(): Promise<WhaleRadarData> {
+  const now = Date.now();
+  if (radarCached && radarCached.expiresAt > now) return radarCached.data;
+  if (radarInFlight) return radarInFlight;
+  const run = buildRadar()
+    .then((data) => {
+      radarCached = { data, expiresAt: Date.now() + 10_000 };
+      return data;
+    })
+    .finally(() => {
+      radarInFlight = null;
+    });
+  radarInFlight = run;
+  return run;
+}
+
+async function buildRadar(): Promise<WhaleRadarData> {
   const addresses = [...new Set((process.env.BITCOIN_WATCH_ADDRESSES ?? "34xp4vRoCGJym3xR7yCVPFHoCNxv4Twseo,1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa")
     .split(",").map((a) => a.trim()).filter((a) => /^(?:[13][a-km-zA-HJ-NP-Z1-9]{25,34}|bc1[a-z0-9]{25,87})$/.test(a)))].slice(0, 20);
-  const [btc, quotes, commodityQuotes, txs, balances, supply, news, holdings, ethaHoldings] = await Promise.all([
+  const holdingsPromise = publicData.read(ISSUER_URL, {
+    source: "BlackRock IBIT holdings", ttlMs: 3_600_000, maxStaleMs: 86_400_000, intervalMs: 80, maxConcurrency: 2, swr: true, parse: parseIbitHoldings,
+  });
+  const [btc, quotes, commodityQuotes, txs, balances, supply, news, holdings, ethaHoldings, activity] = await Promise.all([
     yahooQuote("BTC-USD"), Promise.all(etfs.map(([symbol]) => yahooQuote(symbol))),
     Promise.all(commodities.map(([symbol]) => yahooQuote(symbol))),
-    publicData.read("https://blockchain.info/unconfirmed-transactions?format=json", { source: "Blockchain.com mempool sample", ttlMs: 60_000, maxStaleMs: 180_000, parse: parseBitcoinTransactions }),
-    publicData.read(`https://blockchain.info/balance?active=${addresses.join("|")}`, { source: "Blockchain.com address balances", ttlMs: 300_000, maxStaleMs: 3_600_000, parse: (raw) => {
+    publicData.read("https://blockchain.info/unconfirmed-transactions?format=json", { source: "Blockchain.com mempool sample", ttlMs: 60_000, maxStaleMs: 180_000, intervalMs: 80, maxConcurrency: 3, swr: true, parse: parseBitcoinTransactions }),
+    publicData.read(`https://blockchain.info/balance?active=${addresses.join("|")}`, { source: "Blockchain.com address balances", ttlMs: 300_000, maxStaleMs: 3_600_000, intervalMs: 80, maxConcurrency: 3, swr: true, parse: (raw) => {
       const data = JSON.parse(raw); if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("Invalid balances"); return data as Record<string, { final_balance: number }>;
     } }),
-    publicData.read("https://blockchain.info/q/totalbc", { source: "Blockchain.com mined supply", ttlMs: 3_600_000, maxStaleMs: 86_400_000, parse: (raw) => {
+    publicData.read("https://blockchain.info/q/totalbc", { source: "Blockchain.com mined supply", ttlMs: 3_600_000, maxStaleMs: 86_400_000, intervalMs: 80, maxConcurrency: 3, swr: true, parse: (raw) => {
       const sats = finite(raw); if (!sats || sats <= 0 || sats > 21e14) throw new Error("Invalid supply"); return sats / 1e8;
     } }), readNews(),
-    publicData.read(ISSUER_URL, { source: "BlackRock IBIT holdings", ttlMs: 3_600_000, maxStaleMs: 86_400_000, parse: parseIbitHoldings }),
-    publicData.read(ETHA_ISSUER_URL, { source: "BlackRock ETHA holdings", ttlMs: 3_600_000, maxStaleMs: 86_400_000, parse: parseEthaHoldings }),
+    holdingsPromise,
+    publicData.read(ETHA_ISSUER_URL, { source: "BlackRock ETHA holdings", ttlMs: 3_600_000, maxStaleMs: 86_400_000, intervalMs: 80, maxConcurrency: 2, swr: true, parse: parseEthaHoldings }),
+    getEtfActivity(holdingsPromise.then((h) => h.data)),
   ]);
-  const activity = await getEtfActivity(holdings.data);
   // A reference USD valuation is only used while its source quote remains recent.
   const btcPrice = btc.data && Date.now() - btc.data.asOf < 300_000 && btc.data.asOf <= Date.now() + 60_000 ? btc.data.price : null;
   const allEtfs: EtfQuote[] = etfs.map(([symbol, name, issuer], i) => {
