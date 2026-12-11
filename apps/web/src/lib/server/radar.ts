@@ -1,7 +1,7 @@
-import { getEtfActivity } from "./etfActivity";
+import { ETHA_ISSUER_URL, getEtfActivity, ISSUER_URL } from "./etfActivity";
 import { publicData, finite, type SourceState, type PublicResult } from "./publicData";
-import { parseYahooQuote, parseBitcoinTransactions, parseNews, parseIbitHoldings } from "./radarParsers";
-import type { WhaleRadarData, EtfQuote, CommodityQuote, WhaleEntity } from "../../features/whale/types";
+import { parseYahooQuote, parseBitcoinTransactions, parseNews, parseIbitHoldings, parseEthaHoldings } from "./radarParsers";
+import type { WhaleRadarData, EtfQuote, CommodityQuote, WhaleEntity, InstitutionalSignal } from "../../features/whale/types";
 
 export function sourceState(result: PublicResult<unknown>): SourceState {
   const { data: _data, ...source } = result;
@@ -29,10 +29,28 @@ export async function readNews() {
     source: "CoinDesk RSS", ttlMs: 300_000, maxStaleMs: 3_600_000, parse: (text) => parseNews(text, "CoinDesk"),
   });
 }
+function deriveInstitutionalSignal(
+  latestFlowUsd: number | null,
+  fiveDayFlowUsd: number | null,
+  streak: { direction: "INFLOW" | "OUTFLOW" | "FLAT"; days: number } | null | undefined,
+): InstitutionalSignal {
+  if (latestFlowUsd === null && fiveDayFlowUsd === null) return "UNAVAILABLE";
+  if ((fiveDayFlowUsd !== null && fiveDayFlowUsd >= 250_000_000) || (streak?.direction === "INFLOW" && streak.days >= 3 && (latestFlowUsd ?? 0) >= 25_000_000)) {
+    return "STRONG_BUY";
+  }
+  if ((fiveDayFlowUsd !== null && fiveDayFlowUsd > 25_000_000) || (latestFlowUsd !== null && latestFlowUsd > 20_000_000)) {
+    return "ACCUMULATION";
+  }
+  if ((fiveDayFlowUsd !== null && fiveDayFlowUsd < -25_000_000) || (latestFlowUsd !== null && latestFlowUsd < -20_000_000)) {
+    return "DISTRIBUTION";
+  }
+  return "NEUTRAL";
+}
+
 export async function getRadar(): Promise<WhaleRadarData> {
   const addresses = [...new Set((process.env.BITCOIN_WATCH_ADDRESSES ?? "34xp4vRoCGJym3xR7yCVPFHoCNxv4Twseo,1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa")
     .split(",").map((a) => a.trim()).filter((a) => /^(?:[13][a-km-zA-HJ-NP-Z1-9]{25,34}|bc1[a-z0-9]{25,87})$/.test(a)))].slice(0, 20);
-  const [btc, quotes, commodityQuotes, txs, balances, supply, news, holdings] = await Promise.all([
+  const [btc, quotes, commodityQuotes, txs, balances, supply, news, holdings, ethaHoldings] = await Promise.all([
     yahooQuote("BTC-USD"), Promise.all(etfs.map(([symbol]) => yahooQuote(symbol))),
     Promise.all(commodities.map(([symbol]) => yahooQuote(symbol))),
     publicData.read("https://blockchain.info/unconfirmed-transactions?format=json", { source: "Blockchain.com mempool sample", ttlMs: 60_000, maxStaleMs: 180_000, parse: parseBitcoinTransactions }),
@@ -42,17 +60,32 @@ export async function getRadar(): Promise<WhaleRadarData> {
     publicData.read("https://blockchain.info/q/totalbc", { source: "Blockchain.com mined supply", ttlMs: 3_600_000, maxStaleMs: 86_400_000, parse: (raw) => {
       const sats = finite(raw); if (!sats || sats <= 0 || sats > 21e14) throw new Error("Invalid supply"); return sats / 1e8;
     } }), readNews(),
-    publicData.read("https://www.ishares.com/us/products/333011/ishares-bitcoin-trust-etf/latest-holdings.csv", { source: "BlackRock IBIT holdings", ttlMs: 3_600_000, maxStaleMs: 86_400_000, parse: parseIbitHoldings }),
+    publicData.read(ISSUER_URL, { source: "BlackRock IBIT holdings", ttlMs: 3_600_000, maxStaleMs: 86_400_000, parse: parseIbitHoldings }),
+    publicData.read(ETHA_ISSUER_URL, { source: "BlackRock ETHA holdings", ttlMs: 3_600_000, maxStaleMs: 86_400_000, parse: parseEthaHoldings }),
   ]);
   const activity = await getEtfActivity(holdings.data);
   // A reference USD valuation is only used while its source quote remains recent.
   const btcPrice = btc.data && Date.now() - btc.data.asOf < 300_000 && btc.data.asOf <= Date.now() + 60_000 ? btc.data.price : null;
-  const allEtfs: EtfQuote[] = etfs.map(([symbol, name, issuer], i) => ({ symbol, name, issuer, tickerId: `US:${symbol}`,
-    price: quotes[i].data?.price ?? null, change24h: quotes[i].data?.change24h ?? null,
-    changePercent24h: quotes[i].data?.changePercent24h ?? null, volume24h: quotes[i].data?.volume24h ?? null,
-    btcHeld: null, aumUsd: null, asOf: quotes[i].data?.asOf ?? null, source: sourceState(quotes[i]) }));
+  const allEtfs: EtfQuote[] = etfs.map(([symbol, name, issuer], i) => {
+    const meta = activity.etfMetadata?.[symbol];
+    const flow = activity.tickerFlows?.[symbol];
+    return {
+      symbol, name, issuer, tickerId: `US:${symbol}`,
+      price: quotes[i].data?.price ?? null, change24h: quotes[i].data?.change24h ?? null,
+      changePercent24h: quotes[i].data?.changePercent24h ?? null, volume24h: quotes[i].data?.volume24h ?? null,
+      btcHeld: null,
+      aumUsd: meta?.aumUsd ?? null,
+      asOf: quotes[i].data?.asOf ?? null,
+      source: sourceState(quotes[i]),
+      latestFlowUsd: flow?.latestFlowUsd ?? null,
+      latestFlowDate: flow?.latestDate ?? null,
+      fiveDayFlowUsd: flow?.fiveDayFlowUsd ?? null,
+      premiumDiscount: meta?.premiumDiscount ?? null,
+      netFee: meta?.netFee ?? null,
+    };
+  });
   allEtfs[0].btcHeld = holdings.data?.btcHeld ?? activity.latestHoldings?.btcHeld ?? null;
-  allEtfs[0].aumUsd = holdings.data?.marketValueUsd ?? activity.latestHoldings?.aumUsd ?? null;
+  allEtfs[0].aumUsd = holdings.data?.marketValueUsd ?? activity.latestHoldings?.aumUsd ?? allEtfs[0].aumUsd ?? null;
   const recentFiveFlows = activity.rows
     .map((row) => row.netFlowUsd ?? row.estimatedHoldingsChangeUsd)
     .filter((value): value is number => value !== null)
@@ -60,6 +93,18 @@ export async function getRadar(): Promise<WhaleRadarData> {
   const fiveDayNetFlowUsd = recentFiveFlows.length === 5
     ? recentFiveFlows.reduce((sum, value) => sum + value, 0)
     : null;
+  const totalAumUsd = activity.totalSpotBtcAumUsd ?? null;
+  const ibitAumSharePercent = allEtfs[0].aumUsd !== null && totalAumUsd !== null && totalAumUsd > 0
+    ? (allEtfs[0].aumUsd / totalAumUsd) * 100
+    : null;
+  const ibitBtcSupplySharePercent = allEtfs[0].btcHeld !== null && supply.data && supply.data > 0
+    ? (allEtfs[0].btcHeld / supply.data) * 100
+    : null;
+  const institutionalSignal = deriveInstitutionalSignal(
+    activity.latestFlow?.netFlowUsd ?? null,
+    fiveDayNetFlowUsd,
+    activity.blackrockStreak,
+  );
   const allCommodities: CommodityQuote[] = commodities.map(([symbol, name, assetType, unit], i) => ({ id: symbol, symbol, name, assetType, unit,
     price: commodityQuotes[i].data?.price ?? null, changePercent24h: commodityQuotes[i].data?.changePercent24h ?? null,
     volume24h: commodityQuotes[i].data?.volume24h ?? null, asOf: commodityQuotes[i].data?.asOf ?? null, source: sourceState(commodityQuotes[i]) }));
@@ -80,14 +125,47 @@ export async function getRadar(): Promise<WhaleRadarData> {
   const total = whaleEntities.length ? whaleEntities.reduce((sum, entity) => sum + entity.balanceBtc, 0) : null;
   const gold = allCommodities[0], silver = allCommodities[1];
   return { fetchedAt: Date.now(), btcPrice,
-    etfSummary: { ibit: allEtfs[0], allEtfs, totalBtcReserves: null, totalAumUsd: null, totalBtcSupplySharePercent: null,
-      fiveDayNetFlowUsd, institutionalSignal: "UNAVAILABLE", recentFlows: [], holdingsAsOf: holdings.data?.asOf ?? activity.latestHoldings?.date ?? null, activity },
+    etfSummary: {
+      ibit: allEtfs[0],
+      allEtfs,
+      totalBtcReserves: null,
+      totalAumUsd,
+      totalBtcSupplySharePercent: null,
+      ibitAumSharePercent,
+      ibitBtcSupplySharePercent,
+      fiveDayNetFlowUsd,
+      thirtyDayNetFlowUsd: activity.thirtyDayNetFlowUsd ?? null,
+      latestFlowDate: activity.latestFlow?.date ?? null,
+      latestFlowUsd: activity.latestFlow?.netFlowUsd ?? null,
+      latestMarketFlowUsd: activity.latestFlow?.marketNetFlowUsd ?? null,
+      latestEstimatedFlowBtc: activity.latestFlow?.estimatedFlowBtc ?? null,
+      latestFlowSource: activity.latestFlow?.source ?? null,
+      blackrockStreak: activity.blackrockStreak ?? null,
+      contrarianSignal: activity.contrarianSignal ?? null,
+      institutionalSignal,
+      recentFlows: activity.recentFlows ?? [],
+      holdingsAsOf: holdings.data?.asOf ?? activity.latestHoldings?.date ?? null,
+      activity,
+      blackrockEtha: {
+        symbol: "ETHA",
+        name: "iShares Ethereum Trust ETF",
+        ethHeld: ethaHoldings.data?.ethHeld ?? null,
+        aumUsd: ethaHoldings.data?.marketValueUsd ?? null,
+        holdingsAsOf: ethaHoldings.data?.asOf ?? null,
+        latestFlowDate: activity.ethaFlow?.latestDate ?? null,
+        latestFlowUsd: activity.ethaFlow?.latestFlowUsd ?? null,
+        fiveDayFlowUsd: activity.ethaFlow?.fiveDayFlowUsd ?? null,
+        thirtyDayFlowUsd: activity.ethaFlow?.thirtyDayFlowUsd ?? null,
+        recentFlows: activity.ethaFlow?.recentFlows ?? [],
+        source: sourceState(ethaHoldings),
+      },
+    },
     whaleEntities, recentLargeTxs: (txs.data ?? []).map((tx) => ({ ...tx, amountUsd: btcPrice === null ? null : tx.amountBtc * btcPrice })),
     commodities: { allCommodities, goldSilverRatio: gold.price && silver.price && gold.asOf && silver.asOf && Math.abs(gold.asOf - silver.asOf) <= 3600000 ? gold.price / silver.price : null },
     vipSocialFeed: { posts, topMentionedAssets: [...mentions].map(([asset, count]) => ({ asset, count })).sort((a, b) => b.count - a.count),
       vipSentimentScore: score, overallSentiment: score === null ? "UNAVAILABLE" : score > 60 ? "BULLISH" : score < 40 ? "BEARISH" : "NEUTRAL" },
     stats: { circulatingSupplyBtc: supply.data, topWhalesHoldingsBtc: total, topWhalesSupplySharePercent: total !== null && supply.data ? total / supply.data * 100 : null,
-      accumulationScore: null, marketSentiment: "UNAVAILABLE" },
-    sources: [btc, ...quotes, ...commodityQuotes, txs, balances, supply, news, holdings].map(sourceState).concat(activity.sources),
+      accumulationScore: null, marketSentiment: institutionalSignal },
+    sources: [btc, ...quotes, ...commodityQuotes, txs, balances, supply, news, holdings, ethaHoldings].map(sourceState).concat(activity.sources),
   };
 }

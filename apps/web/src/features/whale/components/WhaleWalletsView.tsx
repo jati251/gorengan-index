@@ -12,6 +12,9 @@ export function WhaleWalletsView({ data }: { data: WhaleRadarData }) {
   const [copyStatus, setCopyStatus] = useState("");
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const transactions = data.recentLargeTxs.filter((tx) => tx.amountBtc >= minimum);
+  const totalTxBtc = transactions.reduce((sum, tx) => sum + tx.amountBtc, 0);
+  const totalTxUsd = data.btcPrice !== null ? totalTxBtc * data.btcPrice : null;
+  const largestTx = transactions[0] ?? null;
 
   useEffect(() => {
     return () => {
@@ -33,7 +36,7 @@ export function WhaleWalletsView({ data }: { data: WhaleRadarData }) {
   return (
     <div className="space-y-3">
       {/* Compact Stats Strip */}
-      <div className="grid gap-2 grid-cols-2">
+      <div className="grid gap-2 grid-cols-2 lg:grid-cols-3">
         <div className="p-2.5 rounded-md border border-slate-700/80 bg-slate-950/70">
           <p className="text-xs text-slate-400">{id ? "Saldo alamat pantauan" : "Tracked balances"}</p>
           <strong className="text-lg sm:text-xl font-mono font-bold text-amber-400 block tabular-nums">{formatBtc(data.stats.topWhalesHoldingsBtc)}</strong>
@@ -44,6 +47,14 @@ export function WhaleWalletsView({ data }: { data: WhaleRadarData }) {
             <strong className="text-lg sm:text-xl font-mono font-bold text-cyan-300 tabular-nums">{formatPercent(data.stats.topWhalesSupplySharePercent, false)}</strong>
             <span className="text-xs text-slate-400 font-mono tabular-nums">{formatBtc(data.stats.circulatingSupplyBtc, 0)}</span>
           </div>
+        </div>
+        <div className="p-2.5 rounded-md border border-slate-700/80 bg-slate-950/70 col-span-2 lg:col-span-1">
+          <p className="text-xs text-slate-400">{id ? "Volume mempool tersaring" : "Filtered mempool volume"}</p>
+          <strong className="text-lg sm:text-xl font-mono font-bold text-emerald-300 block tabular-nums">{formatBtc(totalTxBtc, 2)}</strong>
+          <span className="text-[11px] font-mono text-slate-400 tabular-nums">
+            {formatUsd(totalTxUsd, true)}
+            {largestTx ? ` · ${id ? "Terbesar" : "Max"} ${formatBtc(largestTx.amountBtc, 2)}` : ""}
+          </span>
         </div>
       </div>
 
@@ -79,17 +90,35 @@ export function WhaleWalletsView({ data }: { data: WhaleRadarData }) {
 
       <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <label className="text-xs flex gap-2 items-center">
-            <span className="font-medium text-zinc-300">{id ? "Min output (BTC)" : "Min output (BTC)"}</span>
-            <input
-              type="number"
-              min="5"
-              step="1"
-              value={minimum}
-              onChange={(e) => setMinimum(Math.max(5, Number(e.target.value) || 5))}
-              className="w-20 rounded bg-slate-950 border border-slate-700/80 px-2 py-1 font-mono text-slate-100 text-xs"
-            />
-          </label>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <label className="text-xs flex gap-2 items-center">
+              <span className="font-medium text-zinc-300">{id ? "Min output (BTC)" : "Min output (BTC)"}</span>
+              <input
+                type="number"
+                min="5"
+                step="1"
+                value={minimum}
+                onChange={(e) => setMinimum(Math.max(5, Number(e.target.value) || 5))}
+                className="w-20 rounded bg-slate-950 border border-slate-700/80 px-2 py-1 font-mono text-slate-100 text-xs"
+              />
+            </label>
+            <div className="flex items-center gap-1 text-[11px] font-mono">
+              {[5, 25, 100, 500].map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => setMinimum(preset)}
+                  className={`px-1.5 py-0.5 rounded border cursor-pointer transition-colors ${
+                    minimum === preset
+                      ? "border-amber-400 bg-amber-400 text-slate-950 font-bold"
+                      : "border-slate-700/80 bg-slate-900 text-slate-300 hover:border-amber-400/60"
+                  }`}
+                >
+                  {preset}+
+                </button>
+              ))}
+            </div>
+          </div>
           <span className="text-xs text-zinc-400 font-mono">
             {transactions.length} {id ? "tx (sampel mempool ≥5 BTC)" : "txs (mempool sample ≥5 BTC)"}
           </span>

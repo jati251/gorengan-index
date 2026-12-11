@@ -75,3 +75,16 @@ export function parseIbitHoldings(text: string) {
   if (asOf > Date.now() + 86_400_000 || Date.now() - asOf > 14 * 86_400_000) throw new Error("Issuer holdings date out of range");
   return { btcHeld: quantity, marketValueUsd: value, asOf: new Date(asOf).toISOString().slice(0, 10) };
 }
+
+export function parseEthaHoldings(text: string) {
+  const rows = text.trim().split(/\r?\n/).map((line) => (line.match(/("(?:[^"]|"")*"|[^,]+)(,|$)/g) ?? []).map((cell) => cell.replace(/,$/, "").replace(/^"|"$/g, "").replace(/""/g, '"')));
+  const date = rows.find((row) => row[0] === "Fund Holdings as of")?.[1];
+  const asOf = Date.parse(date ? `${date} UTC` : "");
+  const header = rows.findIndex((row) => row[0] === "Ticker" && row.includes("Quantity"));
+  const eth = rows.slice(header + 1).find((row) => row[0] === "ETH" && row[1] === "ETHER");
+  const quantity = eth && finite(eth[rows[header]?.indexOf("Quantity")]?.replaceAll(",", ""));
+  const value = eth && finite(eth[rows[header]?.indexOf("Market Value")]?.replaceAll(",", ""));
+  if (header < 0 || !Number.isFinite(asOf) || !quantity || quantity < 0 || !value || value < 0) throw new Error("Unrecognized ETHA issuer holdings CSV");
+  if (asOf > Date.now() + 86_400_000 || Date.now() - asOf > 14 * 86_400_000) throw new Error("ETHA issuer holdings date out of range");
+  return { ethHeld: quantity, marketValueUsd: value, asOf: new Date(asOf).toISOString().slice(0, 10) };
+}

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseBitcoinTransactions, parseNews, parseYahooQuote, parseIbitHoldings } from "./radarParsers";
+import { parseBitcoinTransactions, parseNews, parseYahooQuote, parseIbitHoldings, parseEthaHoldings } from "./radarParsers";
 import { parseFilings, parseOwnershipXml, csvCell } from "../../features/insider/utils/filings";
 
 test("mempool outputs are deduplicated without inventing exchange identities or USD", () => {
@@ -33,6 +33,9 @@ test("issuer CSV parses quoted thousands and rejects a HTML response", () => {
   assert.equal(result.btcHeld, 12.5); assert.equal(result.marketValueUsd, 1500);
   assert.equal(result.asOf, new Date().toISOString().slice(0, 10));
   assert.throws(() => parseIbitHoldings("<html>not a csv</html>"));
+  const etha = parseEthaHoldings(`iShares Ethereum Trust ETF\nFund Holdings as of,"${date}"\nTicker,Name,Market Value,Quantity\n"ETH","ETHER","3,640,003,354.46","2,413,683.28690"`);
+  assert.equal(etha.ethHeld, 2413683.2869); assert.equal(etha.marketValueUsd, 3640003354.46);
+  assert.throws(() => parseEthaHoldings("<html>not a csv</html>"));
 });
 test("SEC search deduplicates accessions and validates the archive path", () => {
   const hit = { _id: "0000000001-26-000001:form4.xml", _source: { adsh: "0000000001-26-000001", form: "4", ciks: ["0000000001"], display_names: ["Owner", "Issuer"], file_date: "2026-10-01", period_ending: "2026-09-30" } };

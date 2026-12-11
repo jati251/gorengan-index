@@ -3,7 +3,19 @@ import assert from "node:assert/strict";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { activityRows, archiveSnapshots, HISTORY_URL, ISSUER_URL, parseHoldingHistory, parseReportedFlows } from "./etfActivity";
+import {
+  activityRows,
+  archiveSnapshots,
+  computeBlackRockStreak,
+  HISTORY_URL,
+  ISSUER_URL,
+  parseCmcDetailFlows,
+  parseCmcEtfList,
+  parseCmcOverviewFlows,
+  parseHoldingHistory,
+  parseReportedFlows,
+  summarizeTickerFlows,
+} from "./etfActivity";
 
 const sample = (date: string, holdings: string, flowUsd: string | null = null) => ({ ticker: "IBIT", asset: "btc", date, holdings, flowUsd });
 test("holdings archive distinguishes derived USD, null baseline and zero changes", () => {
@@ -54,4 +66,70 @@ test("local snapshots survive reload, serialize concurrent writes and preserve i
     await assert.rejects(archiveSnapshots([], dir));
     assert.equal(await readFile(join(dir, "holdings.json"), "utf8"), "corrupt");
   } finally { await rm(dir, { recursive: true, force: true }); }
+});
+
+test("CMC ETF detail, overview, list parsers and BlackRock streak work accurately", () => {
+  const detailRaw = JSON.stringify({
+    data: {
+      aggregation: "daily",
+      points: [
+        {
+          name: "IBIT",
+          data: [
+            { timestamp: String(Date.UTC(2026, 11, 8)), value: 135863280 },
+            { timestamp: String(Date.UTC(2026, 11, 9)), value: 60900000 },
+            { timestamp: String(Date.UTC(2026, 11, 10)), value: 40798320 },
+          ],
+        },
+        {
+          name: "FBTC",
+          data: [{ timestamp: String(Date.UTC(2026, 11, 10)), value: -12000000 }],
+        },
+      ],
+    },
+  });
+  const detail = parseCmcDetailFlows(detailRaw);
+  assert.equal(detail.IBIT.length, 3);
+  assert.equal(detail.IBIT[2].date, "2026-12-10");
+  assert.equal(detail.IBIT[2].netFlowUsd, 40798320);
+
+  const streak = computeBlackRockStreak(detail.IBIT);
+  assert.deepEqual(streak, { direction: "INFLOW", days: 3, cumulativeUsd: 237561600 });
+
+  const summary = summarizeTickerFlows(detail.IBIT);
+  assert.equal(summary?.latestDate, "2026-12-10");
+  assert.equal(summary?.latestFlowUsd, 40798320);
+  assert.equal(summary?.fiveDayFlowUsd, null);
+
+  const overviewRaw = JSON.stringify({
+    data: {
+      points: [
+        { timestamp: String(Date.UTC(2026, 11, 10)), value: -33125085, btcValue: -33125085, cryptoPrice: 50000 },
+      ],
+    },
+  });
+  const overview = parseCmcOverviewFlows(overviewRaw);
+  assert.equal(overview[0].date, "2026-12-10");
+  assert.equal(overview[0].totalNetFlowUsd, -33125085);
+  assert.equal(overview[0].btcPrice, 50000);
+
+  const rows = activityRows(
+    [],
+    [],
+    [{ date: "2026-12-10", netFlowUsd: 40798320, source: "CoinMarketCap" }],
+    new Map([["2026-12-10", { totalNetFlowUsd: -33125085, btcPrice: 50000 }]]),
+  );
+  assert.equal(rows[0].date, "2026-12-10");
+  assert.equal(rows[0].marketNetFlowUsd, -33125085);
+  assert.ok(Math.abs(rows[0].estimatedFlowBtc! - 40798320 / 50000) < 1e-6);
+  assert.equal(rows[0].flowSource, "CoinMarketCap");
+
+  const list = parseCmcEtfList(JSON.stringify({
+    data: [{ ticker: "IBIT", aum: 36047626503.09, premiumDiscount: 0.6, netFee: 0.25, volume: 41763093 }],
+  }));
+  assert.equal(list.IBIT.aumUsd, 36047626503.09);
+  assert.equal(list.IBIT.premiumDiscount, 0.6);
+  assert.equal(list.IBIT.netFee, 0.25);
+
+  assert.throws(() => parseCmcDetailFlows(JSON.stringify({ data: { aggregation: "weekly", points: [{ name: "IBIT", data: [] }] } })));
 });

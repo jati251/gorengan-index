@@ -1,12 +1,39 @@
-import type { EtfActivity } from "@/lib/server/etfActivity";
+import type { BlackRockStreak, ContrarianSignal, EtfActivity } from "@/lib/server/etfActivity";
 import type { SourceState } from "@/lib/server/publicData";
 export type WhaleCategory = "INSTITUTION" | "EXCHANGE" | "GOVERNMENT" | "FOUNDER" | "CORPORATE" | "UNATTRIBUTED";
+export type InstitutionalSignal = "STRONG_BUY" | "ACCUMULATION" | "DISTRIBUTION" | "NEUTRAL" | "UNAVAILABLE";
 export interface EtfQuote {
   symbol: string; name: string; issuer: string; tickerId: string;
   price: number | null; change24h: number | null; changePercent24h: number | null; volume24h: number | null;
   btcHeld: number | null; aumUsd: number | null; asOf: number | null; source: SourceState;
+  latestFlowUsd?: number | null;
+  latestFlowDate?: string | null;
+  fiveDayFlowUsd?: number | null;
+  premiumDiscount?: number | null;
+  netFee?: number | null;
 }
-export interface DailyEtfFlow { date: string; ibitFlowUsd: number; fbtcFlowUsd: number; totalNetFlowUsd: number; btcPrice: number; sentiment: "INFLOW" | "OUTFLOW" | "NEUTRAL" }
+export interface BlackRockEthaSummary {
+  symbol: "ETHA";
+  name: string;
+  ethHeld: number | null;
+  aumUsd: number | null;
+  holdingsAsOf: string | null;
+  latestFlowDate: string | null;
+  latestFlowUsd: number | null;
+  fiveDayFlowUsd: number | null;
+  thirtyDayFlowUsd: number | null;
+  recentFlows: Array<{ date: string; netFlowUsd: number }>;
+  source: SourceState;
+}
+export interface DailyEtfFlow {
+  date: string;
+  ibitFlowUsd: number;
+  fbtcFlowUsd: number;
+  gbtcFlowUsd?: number;
+  totalNetFlowUsd: number;
+  btcPrice: number | null;
+  sentiment: "INFLOW" | "OUTFLOW" | "NEUTRAL";
+}
 export interface WhaleEntity {
   id: string; name: string; category: WhaleCategory; address: string; addressShort: string;
   balanceBtc: number; balanceUsd: number | null; shareOfCirculatingSupply: number | null;
@@ -30,16 +57,30 @@ export interface WhaleRadarData {
   fetchedAt: number; btcPrice: number | null;
   etfSummary: {
     ibit: EtfQuote; allEtfs: EtfQuote[]; totalBtcReserves: number | null; totalAumUsd: number | null;
-    totalBtcSupplySharePercent: number | null; fiveDayNetFlowUsd: number | null;
-    institutionalSignal: "UNAVAILABLE"; recentFlows: DailyEtfFlow[];
-    holdingsAsOf: string | null; activity: EtfActivity;
+    totalBtcSupplySharePercent: number | null;
+    ibitAumSharePercent?: number | null;
+    ibitBtcSupplySharePercent?: number | null;
+    fiveDayNetFlowUsd: number | null;
+    thirtyDayNetFlowUsd?: number | null;
+    latestFlowDate?: string | null;
+    latestFlowUsd?: number | null;
+    latestMarketFlowUsd?: number | null;
+    latestEstimatedFlowBtc?: number | null;
+    latestFlowSource?: string | null;
+    blackrockStreak?: BlackRockStreak | null;
+    contrarianSignal?: ContrarianSignal | null;
+    institutionalSignal: InstitutionalSignal;
+    recentFlows: DailyEtfFlow[];
+    holdingsAsOf: string | null;
+    activity: EtfActivity;
+    blackrockEtha?: BlackRockEthaSummary;
   };
   whaleEntities: WhaleEntity[]; recentLargeTxs: WhaleTransaction[];
   commodities: { allCommodities: CommodityQuote[]; goldSilverRatio: number | null };
   vipSocialFeed: { posts: NewsItem[]; topMentionedAssets: { asset: string; count: number }[]; vipSentimentScore: number | null; overallSentiment: string };
   stats: {
     circulatingSupplyBtc: number | null; topWhalesHoldingsBtc: number | null;
-    topWhalesSupplySharePercent: number | null; accumulationScore: null; marketSentiment: "UNAVAILABLE";
+    topWhalesSupplySharePercent: number | null; accumulationScore: null; marketSentiment: string;
   };
   sources: SourceState[];
 }
