@@ -24,7 +24,14 @@ export interface EtfActivityRow {
   netFlowUsd: number | null; estimatedHoldingsChangeUsd: number | null; holdingsSourceUrl: string | null;
   marketNetFlowUsd?: number | null;
   estimatedFlowBtc?: number | null;
+  btcPriceUsd?: number | null;
   flowSource?: string | null;
+}
+export interface WeightedBuyPriceSummary {
+  avgBuyPriceUsd: number | null;
+  totalBuyUsd: number;
+  totalBuyBtc: number;
+  buySessions: number;
 }
 export interface TickerFlowSummary {
   latestDate: string;
@@ -52,6 +59,7 @@ export interface BlackRockStreak {
   direction: "INFLOW" | "OUTFLOW" | "FLAT";
   days: number;
   cumulativeUsd: number;
+  avgBuyPriceUsd?: number | null;
 }
 export interface ContrarianSignal {
   date: string;
@@ -70,12 +78,13 @@ export interface EtfActivity {
   rows: EtfActivityRow[]; sources: SourceState[]; persistenceError: string | null;
   walletTracking: "unavailable";
   latestHoldings?: { date: string; btcHeld: number; aumUsd: number | null; sourceUrl: string } | null;
-  latestFlow?: { date: string; netFlowUsd: number; marketNetFlowUsd: number | null; estimatedFlowBtc: number | null; source: string | null } | null;
+  latestFlow?: { date: string; netFlowUsd: number; marketNetFlowUsd: number | null; estimatedFlowBtc: number | null; btcPriceUsd: number | null; source: string | null } | null;
   tickerFlows?: Record<string, TickerFlowSummary>;
   etfMetadata?: Record<string, CmcEtfMeta>;
   recentFlows?: DailyFlowPoint[];
   blackrockStreak?: BlackRockStreak | null;
   contrarianSignal?: ContrarianSignal | null;
+  avgBuySummary30d?: WeightedBuyPriceSummary;
   thirtyDayNetFlowUsd?: number | null;
   totalSpotBtcAumUsd?: number | null;
   ethaFlow?: EthaFlowSummary;
@@ -253,6 +262,38 @@ export function summarizeTickerFlows(series: Array<{ date: string; netFlowUsd: n
   };
 }
 
+export function computeWeightedAvgBuyPrice(rows: EtfActivityRow[]): WeightedBuyPriceSummary {
+  let totalBuyUsd = 0;
+  let totalBuyBtc = 0;
+  let buySessions = 0;
+  for (const row of rows) {
+    const buyUsd = row.netFlowUsd !== null && row.netFlowUsd > 0
+      ? row.netFlowUsd
+      : row.estimatedHoldingsChangeUsd !== null && row.estimatedHoldingsChangeUsd > 0
+        ? row.estimatedHoldingsChangeUsd
+        : null;
+    if (buyUsd === null) continue;
+    const buyBtc =
+      row.holdingsChangeBtc != null && row.holdingsChangeBtc > 0
+        ? row.holdingsChangeBtc
+        : row.estimatedFlowBtc != null && row.estimatedFlowBtc > 0
+          ? row.estimatedFlowBtc
+          : row.btcPriceUsd != null && row.btcPriceUsd > 0
+            ? buyUsd / row.btcPriceUsd
+            : null;
+    if (buyBtc == null || !Number.isFinite(buyBtc) || buyBtc <= 0) continue;
+    totalBuyUsd += buyUsd;
+    totalBuyBtc += buyBtc;
+    buySessions++;
+  }
+  return {
+    avgBuyPriceUsd: totalBuyBtc > 0 ? totalBuyUsd / totalBuyBtc : null,
+    totalBuyUsd,
+    totalBuyBtc,
+    buySessions,
+  };
+}
+
 export function activityRows(
   snapshots: HoldingSnapshot[],
   estimates: ReturnType<typeof parseHoldingHistory>,
@@ -271,8 +312,14 @@ export function activityRows(
     const flowEntry = flowByDate.get(date);
     const netFlowUsd = flowEntry?.netFlowUsd ?? null;
     const overview = overviewByDate?.get(date);
-    const estimatedFlowBtc = netFlowUsd !== null && overview?.btcPrice && overview.btcPrice > 0
-      ? netFlowUsd / overview.btcPrice
+    const impliedFromAum = estimate?.aumUsd && estimate.btcHeld > 0 ? estimate.aumUsd / estimate.btcHeld : null;
+    const btcPriceUsd = overview?.btcPrice && overview.btcPrice > 0
+      ? overview.btcPrice
+      : impliedFromAum && impliedFromAum > 1_000 && impliedFromAum < 10_000_000
+        ? impliedFromAum
+        : null;
+    const estimatedFlowBtc = netFlowUsd !== null && btcPriceUsd && btcPriceUsd > 0
+      ? netFlowUsd / btcPriceUsd
       : null;
     return {
       date,
@@ -286,6 +333,7 @@ export function activityRows(
       holdingsSourceUrl: s?.sourceUrl ?? null,
       marketNetFlowUsd: overview?.totalNetFlowUsd ?? null,
       estimatedFlowBtc,
+      btcPriceUsd,
       flowSource: flowEntry?.source ?? null,
     };
   });
@@ -372,6 +420,7 @@ export async function getEtfActivity(
         netFlowUsd: latestFlowRow.netFlowUsd,
         marketNetFlowUsd: latestFlowRow.marketNetFlowUsd ?? null,
         estimatedFlowBtc: latestFlowRow.estimatedFlowBtc ?? null,
+        btcPriceUsd: latestFlowRow.btcPriceUsd ?? null,
         source: latestFlowRow.flowSource ?? null,
       }
     : null;
@@ -412,6 +461,12 @@ export async function getEtfActivity(
     .sort((a, b) => a.date.localeCompare(b.date));
 
   const blackrockStreak = computeBlackRockStreak(nonNullIbitFlowsAsc);
+  if (blackrockStreak && blackrockStreak.direction === "INFLOW" && blackrockStreak.days > 0) {
+    const streakDates = new Set(nonNullIbitFlowsAsc.slice(-blackrockStreak.days).map((r) => r.date));
+    const streakRows = rows.filter((r) => streakDates.has(r.date));
+    blackrockStreak.avgBuyPriceUsd = computeWeightedAvgBuyPrice(streakRows).avgBuyPriceUsd;
+  }
+  const avgBuySummary30d = computeWeightedAvgBuyPrice(rows.slice(0, 30));
 
   let contrarianSignal: ContrarianSignal | null = null;
   if (latestFlow && latestFlow.marketNetFlowUsd !== null) {
@@ -475,6 +530,7 @@ export async function getEtfActivity(
     recentFlows,
     blackrockStreak,
     contrarianSignal,
+    avgBuySummary30d,
     thirtyDayNetFlowUsd,
     totalSpotBtcAumUsd,
     ethaFlow,

@@ -1,4 +1,4 @@
-import type { BlackRockStreak, ContrarianSignal, EtfActivity } from "@/lib/server/etfActivity";
+import type { BlackRockStreak, ContrarianSignal, EtfActivity, WeightedBuyPriceSummary } from "@/lib/server/etfActivity";
 import type { SourceState } from "@/lib/server/publicData";
 export type WhaleCategory = "INSTITUTION" | "EXCHANGE" | "GOVERNMENT" | "FOUNDER" | "CORPORATE" | "UNATTRIBUTED";
 export type InstitutionalSignal = "STRONG_BUY" | "ACCUMULATION" | "DISTRIBUTION" | "NEUTRAL" | "UNAVAILABLE";
@@ -66,9 +66,11 @@ export interface WhaleRadarData {
     latestFlowUsd?: number | null;
     latestMarketFlowUsd?: number | null;
     latestEstimatedFlowBtc?: number | null;
+    latestFlowBtcPriceUsd?: number | null;
     latestFlowSource?: string | null;
     blackrockStreak?: BlackRockStreak | null;
     contrarianSignal?: ContrarianSignal | null;
+    avgBuySummary30d?: WeightedBuyPriceSummary;
     institutionalSignal: InstitutionalSignal;
     recentFlows: DailyEtfFlow[];
     holdingsAsOf: string | null;

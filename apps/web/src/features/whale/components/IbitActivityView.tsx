@@ -2,7 +2,7 @@
 import type { CSSProperties } from "react";
 import { useState } from "react";
 import type { EtfActivity, EtfActivityRow } from "@/lib/server/etfActivity";
-import { formatBtc, formatUsd } from "../utils/formatters";
+import { formatBtc, formatPercent, formatUsd } from "../utils/formatters";
 
 function exportRows(rows: EtfActivityRow[]) {
   const header = [
@@ -11,6 +11,7 @@ function exportRows(rows: EtfActivityRow[]) {
     "Previous disclosure date",
     "Net holdings change BTC",
     "Estimated BTC change (from flow)",
+    "Reference BTC price USD",
     "Reported IBIT net flow USD",
     "Total US BTC ETF market flow USD",
     "Flow source",
@@ -24,6 +25,7 @@ function exportRows(rows: EtfActivityRow[]) {
       r.previousHoldingsDate,
       r.holdingsChangeBtc,
       r.estimatedFlowBtc,
+      r.btcPriceUsd,
       r.netFlowUsd,
       r.marketNetFlowUsd,
       r.flowSource,
@@ -51,7 +53,47 @@ function daysAgoIso(days: number): string {
   return new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
 }
 
-export function IbitActivityView({ activity, id }: { activity: EtfActivity; id: boolean }) {
+function computeFilteredBuySummary(rows: EtfActivityRow[]) {
+  let totalBuyUsd = 0;
+  let totalBuyBtc = 0;
+  let buySessions = 0;
+  for (const row of rows) {
+    const buyUsd = row.netFlowUsd !== null && row.netFlowUsd > 0
+      ? row.netFlowUsd
+      : row.estimatedHoldingsChangeUsd !== null && row.estimatedHoldingsChangeUsd > 0
+        ? row.estimatedHoldingsChangeUsd
+        : null;
+    if (buyUsd === null) continue;
+    const buyBtc =
+      row.holdingsChangeBtc != null && row.holdingsChangeBtc > 0
+        ? row.holdingsChangeBtc
+        : row.estimatedFlowBtc != null && row.estimatedFlowBtc > 0
+          ? row.estimatedFlowBtc
+          : row.btcPriceUsd != null && row.btcPriceUsd > 0
+            ? buyUsd / row.btcPriceUsd
+            : null;
+    if (buyBtc == null || !Number.isFinite(buyBtc) || buyBtc <= 0) continue;
+    totalBuyUsd += buyUsd;
+    totalBuyBtc += buyBtc;
+    buySessions++;
+  }
+  return {
+    avgBuyPriceUsd: totalBuyBtc > 0 ? totalBuyUsd / totalBuyBtc : null,
+    totalBuyUsd,
+    totalBuyBtc,
+    buySessions,
+  };
+}
+
+export function IbitActivityView({
+  activity,
+  btcPrice = null,
+  id,
+}: {
+  activity: EtfActivity;
+  btcPrice?: number | null;
+  id: boolean;
+}) {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [preset, setPreset] = useState<"all" | "7" | "30" | "90">("30");
@@ -69,16 +111,22 @@ export function IbitActivityView({ activity, id }: { activity: EtfActivity; id: 
         if (flowFilter === "outflow" && !(primary !== null && primary < 0)) return false;
         return true;
       });
+  const buySummary = computeFilteredBuySummary(rows);
+  const pnlVsSpotPct =
+    buySummary.avgBuyPriceUsd && btcPrice && btcPrice > 0
+      ? ((btcPrice - buySummary.avgBuyPriceUsd) / buySummary.avgBuyPriceUsd) * 100
+      : null;
 
   const colLabels = id
-    ? ["Tanggal", "IBIT Net Flow", "Pasar ETF BTC", "Δ BTC", "Cadangan BTC", "Sumber"]
-    : ["Session", "IBIT Net Flow", "US BTC ETF Mkt", "BTC Change", "BTC Holdings", "Source"];
+    ? ["Tanggal", "IBIT Net Flow", "Pasar ETF BTC", "Δ BTC", "Harga BTC", "Cadangan BTC", "Sumber"]
+    : ["Session", "IBIT Net Flow", "US BTC ETF Mkt", "BTC Change", "BTC Price", "BTC Holdings", "Source"];
   const tableStyle = {
     "--label-2": `"${colLabels[1]}"`,
     "--label-3": `"${colLabels[2]}"`,
     "--label-4": `"${colLabels[3]}"`,
     "--label-5": `"${colLabels[4]}"`,
     "--label-6": `"${colLabels[5]}"`,
+    "--label-7": `"${colLabels[6]}"`,
   } as CSSProperties;
 
   return (
@@ -150,6 +198,26 @@ export function IbitActivityView({ activity, id }: { activity: EtfActivity; id: 
 
       {invalidRange && <p role="alert" className="text-xs text-amber-300">{id ? "Tanggal awal harus sebelum atau sama dengan tanggal akhir." : "Start date must be on or before end date."}</p>}
 
+      {buySummary.avgBuyPriceUsd !== null && (
+        <div className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-2 rounded border border-emerald-500/25 bg-emerald-950/20 font-mono text-xs tabular-nums">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span>
+              <span className="text-slate-400">{id ? "Avg Harga Beli BTC (VWAP)" : "Avg BTC Buy Price (VWAP)"}: </span>
+              <strong className="text-amber-300">{formatUsd(buySummary.avgBuyPriceUsd)}</strong>
+            </span>
+            {pnlVsSpotPct !== null && (
+              <span className={pnlVsSpotPct >= 0 ? "text-emerald-300" : "text-rose-300"}>
+                ({formatPercent(pnlVsSpotPct)} {id ? "vs spot" : "vs spot"})
+              </span>
+            )}
+          </div>
+          <div className="text-[11px] text-slate-300">
+            {id ? "Total Belanja" : "Total Bought"}: <strong className="text-emerald-300">{signedUsd(buySummary.totalBuyUsd)}</strong>
+            <span className="text-slate-400"> · ~{formatBtc(buySummary.totalBuyBtc, 1)} ({buySummary.buySessions} {id ? "sesi beli" : "buy sessions"})</span>
+          </div>
+        </div>
+      )}
+
       <div tabIndex={0} role="region" aria-labelledby="ibit-activity-heading" className="ibit-table-wrap">
         <table className="ibit-table font-mono" style={tableStyle}>
           <caption className="sr-only">{id ? "Riwayat holdings dan arus dana IBIT" : "IBIT holdings and fund flow history"}</caption>
@@ -189,6 +257,7 @@ export function IbitActivityView({ activity, id }: { activity: EtfActivity; id: 
                   <td className={flowTone(btcDelta)}>
                     {btcDelta !== null ? (btcDeltaIsEst ? `~${signedBtc(btcDelta, 1)} est.` : signedBtc(btcDelta, 2)) : "—"}
                   </td>
+                  <td className="text-amber-200/90">{r.btcPriceUsd != null ? formatUsd(r.btcPriceUsd) : "—"}</td>
                   <td>{r.btcHeld !== null ? formatBtc(r.btcHeld) : <span className="text-zinc-500">{id ? "T+1" : "T+1"}</span>}</td>
                   <td className="text-zinc-400 text-[11px]">{r.flowSource ?? (r.holdingsSourceUrl ? "iShares/XOOMAR" : "—")}</td>
                 </tr>

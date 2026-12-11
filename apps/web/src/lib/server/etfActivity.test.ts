@@ -7,6 +7,7 @@ import {
   activityRows,
   archiveSnapshots,
   computeBlackRockStreak,
+  computeWeightedAvgBuyPrice,
   HISTORY_URL,
   ISSUER_URL,
   parseCmcDetailFlows,
@@ -121,8 +122,25 @@ test("CMC ETF detail, overview, list parsers and BlackRock streak work accuratel
   );
   assert.equal(rows[0].date, "2026-12-10");
   assert.equal(rows[0].marketNetFlowUsd, -33125085);
+  assert.equal(rows[0].btcPriceUsd, 50000);
   assert.ok(Math.abs(rows[0].estimatedFlowBtc! - 40798320 / 50000) < 1e-6);
   assert.equal(rows[0].flowSource, "CoinMarketCap");
+
+  const avgBuy = computeWeightedAvgBuyPrice([
+    rows[0],
+    {
+      date: "2026-12-09", btcHeld: 100, previousHoldingsDate: "2026-12-08",
+      holdingsChangeBtc: 1000, netFlowUsd: 48_000_000, estimatedHoldingsChangeUsd: null,
+      holdingsSourceUrl: null, btcPriceUsd: 48000,
+    },
+    {
+      date: "2026-12-07", btcHeld: 90, previousHoldingsDate: "2026-12-04",
+      holdingsChangeBtc: -500, netFlowUsd: -25_000_000, estimatedHoldingsChangeUsd: null,
+      holdingsSourceUrl: null, btcPriceUsd: 50000,
+    },
+  ]);
+  assert.equal(avgBuy.buySessions, 2);
+  assert.ok(avgBuy.avgBuyPriceUsd !== null && avgBuy.avgBuyPriceUsd > 48000 && avgBuy.avgBuyPriceUsd < 50000);
 
   const list = parseCmcEtfList(JSON.stringify({
     data: [{ ticker: "IBIT", aum: 36047626503.09, premiumDiscount: 0.6, netFee: 0.25, volume: 41763093 }],

@@ -153,8 +153,10 @@ export function BlackRockEtfView({ data }: { data: WhaleRadarData }) {
   const latestFlowDate = summary.latestFlowDate ?? null;
   const latestMarketFlowUsd = summary.latestMarketFlowUsd ?? null;
   const latestEstBtc = summary.latestEstimatedFlowBtc ?? null;
+  const latestFlowBtcPrice = summary.latestFlowBtcPriceUsd ?? null;
   const streak = summary.blackrockStreak ?? null;
   const contrarian = summary.contrarianSignal ?? null;
+  const avgBuy30d = summary.avgBuySummary30d ?? null;
   const signalBadge = summary.institutionalSignal !== "UNAVAILABLE"
     ? getSignalBadge(summary.institutionalSignal, id)
     : null;
@@ -180,8 +182,8 @@ export function BlackRockEtfView({ data }: { data: WhaleRadarData }) {
                 }`}>
                   <Flame size={12} />
                   {id
-                    ? `BlackRock ${streak.days} sesi ${streak.direction === "INFLOW" ? "BELI" : "JUAL"} beruntun (${signedUsd(streak.cumulativeUsd)})`
-                    : `BlackRock ${streak.days}D ${streak.direction.toLowerCase()} streak (${signedUsd(streak.cumulativeUsd)})`}
+                    ? `BlackRock ${streak.days} sesi ${streak.direction === "INFLOW" ? "BELI" : "JUAL"} beruntun (${signedUsd(streak.cumulativeUsd)}${streak.avgBuyPriceUsd ? ` · avg ${formatUsd(streak.avgBuyPriceUsd)}` : ""})`
+                    : `BlackRock ${streak.days}D ${streak.direction.toLowerCase()} streak (${signedUsd(streak.cumulativeUsd)}${streak.avgBuyPriceUsd ? ` · avg ${formatUsd(streak.avgBuyPriceUsd)}` : ""})`}
                 </span>
               )}
             </div>
@@ -229,7 +231,8 @@ export function BlackRockEtfView({ data }: { data: WhaleRadarData }) {
             {signedUsd(latestFlowUsd)}
           </div>
           <div className="text-[11px] font-mono text-slate-400 truncate tabular-nums">
-            {latestEstBtc !== null ? `~${signedBtc(latestEstBtc, 1)} est.` : "—"}
+            {latestEstBtc !== null ? `~${signedBtc(latestEstBtc, 1)}` : "—"}
+            {latestFlowBtcPrice !== null && ` @ ${formatUsd(latestFlowBtcPrice)}`}
             {latestMarketFlowUsd !== null && (
               <span className="text-slate-500"> · {id ? "Pasar" : "Mkt"} {signedUsd(latestMarketFlowUsd)}</span>
             )}
@@ -258,6 +261,9 @@ export function BlackRockEtfView({ data }: { data: WhaleRadarData }) {
           </div>
           <div className="text-[11px] font-mono text-slate-400 truncate tabular-nums">
             30D: <span className={flowColor(thirtyDay)}>{signedUsd(thirtyDay)}</span>
+            {avgBuy30d?.avgBuyPriceUsd != null && (
+              <span className="text-amber-300/90"> · {id ? "Avg Beli" : "Avg Buy"} {formatUsd(avgBuy30d.avgBuyPriceUsd)}</span>
+            )}
           </div>
         </div>
 
@@ -314,7 +320,7 @@ export function BlackRockEtfView({ data }: { data: WhaleRadarData }) {
         </section>
       )}
 
-      <IbitActivityView activity={summary.activity} id={id} />
+      <IbitActivityView activity={summary.activity} btcPrice={data.btcPrice} id={id} />
 
       {/* Enriched US Spot Bitcoin ETFs Comparison Grid */}
       <div className="space-y-1.5">

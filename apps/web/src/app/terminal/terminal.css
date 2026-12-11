@@ -1642,6 +1642,7 @@ html:has(.terminal-app) {
   .ibit-table tbody td:nth-child(4)::before { content: var(--label-4); }
   .ibit-table tbody td:nth-child(5)::before { content: var(--label-5); }
   .ibit-table tbody td:nth-child(6)::before { content: var(--label-6); }
+  .ibit-table tbody td:nth-child(7)::before { content: var(--label-7); }
 }
 
 /* Container-driven workspace adaptations */
